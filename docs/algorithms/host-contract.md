@@ -1,0 +1,57 @@
+# Host contract: what a host gives the workbench
+
+Status: draft for review. Built 2026-12-02 for a fixed host on its first timeframe (`src/host-contract.ts`, `src/validate-chart-input.ts`, `src/workbench.ts`): the chart input, every plot kind, rule 4, and indicators marked `shownAtStart`. Not built: the remembered indicator set (rule 2, increment 5), a catalogue host (increment 6).
+
+## Inputs
+`ChartWorkbench.create(container, host)`. A host is one of two kinds ([ADR-0002](../decisions/0002-securities-grid-and-saved-layouts.md)):
+
+- a **fixed host** gives `chart` (one chart input, below) and gets one chart with no security picker, grid or saved layouts;
+- a **catalogue host** gives `securities`, `load` and `startWith` ([securities, grid and saved layouts](securities-grid-and-layouts.md#inputs)), and `load` answers with a chart input.
+
+Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timeframes` and `indicators`:
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `timeframes` | `[{ id, label, bars }]` | At least one. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
+| `indicators` | `[{ id, name, family, placement, shownAtStart, plots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none |
+| `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
+| `timeLabels` | `dates` or `barNumbers` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates |
+| `storageKey` | text, optional | Where the reader's state is kept (P6) |
+
+A **plot** is one of:
+
+| Kind | Fields | Drawn as |
+|---|---|---|
+| `line` | `name`, `colour`, `points`, `stepped`, `dashed`, `format` | A line; `stepped` holds each value flat until the next |
+| `histogram` | `name`, `points` (each with its own `colour`) | Bars from zero |
+| `strip` | `points` (each with a `colour`), `key` | A full-height bar per session in its colour, with a key from colour to words (an OI quadrant) |
+| `dots` | `marks`: `[{ time, side, colour, text }]` | A dot above, below or on a bar, whose text shows in the legend under the cursor |
+| `arrows` | `marks`: `[{ time, side, text }]` | An arrow with its text on the chart (a drill's cutoff) |
+| `guide` | `value`, `colour` | A thin level across the pane, not read out |
+
+A point is `{ time, value }`, or `{ time }` alone for a gap. `colour` is a token name or any CSS colour; `format` is `number` (printed in full: a price is never shortened), `percent` (a ratio, signed) or `compact` (a large count, "8.20M").
+
+## Rules
+1. **Every plot's points carry the times of their timeframe's bars**, so the engine can line them up. A time that isn't a bar's is dropped, with one console warning per plot.
+2. **Indicators shown at start** are those marked `shownAtStart`, unless the reader's remembered set exists under the storage key, which then wins. An id in the remembered set that the host no longer sends is forgotten.
+3. **Order**: price indicators paint in the host's order; panes stack under volume in the order the reader added them.
+4. **A bad input** throws at `create`, naming the field: no timeframes; a bar that is missing, missing a field, or not after the one before it; two timeframes or two indicators with one id; an indicator without `plots`; a plot of an unknown kind; a plot's points out of time order or sharing a time; a pane indicator whose plots on a timeframe hold no line, histogram or strip (its dots would have nothing to sit on, and its pane no scale); a host of neither kind or both. Nothing is drawn half-way. A bad chart input from `load` is shown in its cell as a failed load, with the field's name.
+5. `create` returns `{ destroy }`. A host that needs to change the input destroys and creates again.
+
+## Edge cases
+- No indicators: no Indicators button.
+- An indicator with plots for no timeframe: listed, greyed, with its reason on each.
+
+## Tests
+- Each rule-4 case throws with the field's name (`src/validate-chart-input.test.ts`, `src/hostile-input.test.ts`: the cases a break-it pass found crashing or drawing a blank chart, 2026-12-02).
+- A point at a time with no bar is dropped with one warning (rule 1).
+- A remembered set with a vanished id opens the chart without it and rewrites the set.
+
+## Assumptions
+- A5: `localStorage` works in every host's frame. Status: Held for the first host, [assumptions.md#a5](../assumptions.md#a5)
+
+## Open items
+- Events back to the host (the timeframe changed, a drawing was made), for a host that wants to store the reader's state itself (P6). Not built until a host asks.
+- Updating bars in place (a live last bar). No host has live data.
+- A fixed host's storage key names one chart; a catalogue host's is joined with the security's id for drawings ([securities](securities-grid-and-layouts.md), rule 6).
+- Per-indicator settings (a length for an average): the host owns every value (P1), so a setting would be a request back to the host. Not asked for.

@@ -1,0 +1,63 @@
+# Chart workbench: design pack
+
+A candle chart with drawing tools, timeframe buttons and add-and-remove indicators, built on TradingView's Lightweight Charts v5. Any web page can host it; the first host is the wyckoff-screener dashboard.
+
+## The one rule
+**The library draws what a host hands it and remembers what the reader drew. It computes no reading of its own.** Every bar, indicator value and colour comes from the host; the only state the library owns is the reader's: drawings, the chosen timeframe and the chosen indicators.
+
+## Reading order
+
+| Doc | Status |
+|---|---|
+| [Principles](00-principles.md) | Draft for review |
+| [ADR-0001: engine, packaging and scope](decisions/0001-engine-packaging-and-scope.md) | Accepted 2026-12-02 |
+| [ADR-0002: securities, grid and saved layouts](decisions/0002-securities-grid-and-saved-layouts.md) | Accepted 2026-12-02 |
+| [Product](ui/product.md) and [design system](ui/design.md) | Accepted 2026-12-02 |
+| [The chart surface](ui/chart-surface.html) (wireframe, HTML) | Accepted 2026-12-02 |
+| [Host contract](algorithms/host-contract.md) | Draft for review |
+| [Drawings](algorithms/drawings.md) | Draft for review |
+| [Timeframes](algorithms/timeframes.md) | Draft for review |
+| [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md) | Accepted 2026-12-02 |
+
+## Increments
+Each is looked at in Chrome on the demo page before the next starts.
+
+| # | What | Status |
+|---|---|---|
+| 1 | Project, the drawing model and the eleven tools' geometry, tested without a browser | Built and reviewed 2026-12-02 (`clean-code-review`, `break-it`); nothing committed |
+| 2 | The chart on v5: price, volume, panes, crosshair legend; demo page | Built 2026-12-02 for a fixed host (55 tests; looked at in Chrome at 1440 and 390 wide, light and dark, with the empty, bad-input and hidden-dates cases); reviewed the same day (`clean-code-review`, `break-it`, `ui-review`; 66 tests after the fixes); nothing committed |
+| 3 | Drawing on the chart: tool rail, select, drag, restyle, lock, hide, delete, undo and redo, magnet | Built and reviewed 2026-12-02 (`clean-code-review`, `break-it`, `ui-review`; 84 tests after the fixes). Every tool placed in Chrome; touch not tried (no touch device). Nothing committed |
+| 4 | Timeframe buttons; drawings carry across | To build |
+| 5 | Indicators menu, legend rows, several panes | To build |
+| 6 | Security picker: search, load from the host, loading and error states, drawings per security | To build |
+| 7 | The grid (1, 2, 4 charts, one active) and saved layouts | To build |
+| 8 | wyckoff-screener: vendor the built file, port `tv_chart.py` and its 14 call sites as fixed hosts, and a local data endpoint so the Stocks and Market charts are catalogue hosts | To build |
+
+## Questions for the review
+Answered 2026-12-02 (now in the docs' bodies): the layout is accepted, with the screens for the security picker, the grid and saved layouts; long and short are one Position tool, to be split if it doesn't serve; the eleven tools are the ones the owner needs for now ([A3](assumptions.md#a3)).
+
+None open.
+
+## Glossary
+- **Host**: the page that creates a workbench and gives it its input (the wyckoff-screener dashboard's chart frame). A **fixed host** gives one chart; a **catalogue host** gives a list of securities and loads each on request.
+- **Security**: one thing a chart can show, as the host lists it: an id, a name and optional detail. A stock, an index.
+- **Chart input**: one security's timeframes and indicators.
+- **Grid**: how many charts show at once and how they are arranged: one, two side by side, two stacked, or four. **Cell**: one chart in the grid. **Active cell**: the one the top bar and tool rail act on.
+- **Saved layout**: a name with a grid and each cell's security, timeframe and indicators. No drawings.
+- **Timeframe**: one set of bars the host supplies under a label ("Daily", "Weekly"). The library never builds one from another.
+- **Indicator**: a named thing the host supplies that can be added to or removed from the chart: dots or lines on the price, or a pane of its own.
+- **Pane**: a strip of the chart with its own value scale, sharing the time axis: price, volume, and one per pane indicator.
+- **Drawing**: a mark the reader made with a tool: its tool, its anchors and its style.
+- **Anchor**: one point of a drawing, a time and a price. **Anchored by time**: placed on the bar that holds its time, so it carries across timeframes. **Anchored by position**: placed on the n-th bar, for charts whose times are hidden (a blind drill).
+- **Tool**: a kind of drawing: its name, how many anchors it takes, and the rule from its anchors to shapes.
+- **Shape**: what a tool's rule returns for the screen: a line, a box, a filled band or a piece of text.
+- **Magnet**: a click within 8 px of a bar's high or low lands on it.
+- **Tool rail**: the vertical strip of tool buttons at the chart's left.
+- **Legend row**: the line at the top of a pane naming an indicator, with its value under the cursor and its hide and remove buttons.
+
+## Open items index
+- [Drawings](algorithms/drawings.md#open-items)
+- [Timeframes](algorithms/timeframes.md#open-items)
+- [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md#open-items)
+- [Host contract](algorithms/host-contract.md#open-items)
+- [Design system](ui/design.md#open-items)

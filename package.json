@@ -1,0 +1,26 @@
+{
+  "name": "chart-workbench",
+  "version": "0.1.0",
+  "description": "A candle chart with drawing tools, timeframes and indicators on Lightweight Charts v5",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc --noEmit && eslint src && prettier --check src",
+    "format": "prettier --write src",
+    "build": "node build.mjs",
+    "demo": "node build.mjs && python3 -m http.server 8766 --bind 127.0.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "lightweight-charts": "5.3.0"
+  }
+}

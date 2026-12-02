@@ -1,0 +1,72 @@
+import type { Time } from '../drawing/model';
+import type { Bar, Plot } from '../host-contract';
+
+/** The colours and sizes the engine paints with, already resolved from the tokens. */
+export interface EngineTheme {
+  canvas: string;
+  inkMuted: string;
+  line: string;
+  lineStrong: string;
+  up: string;
+  down: string;
+  upVolume: string;
+  downVolume: string;
+  marker: string;
+  font: string;
+  textSize: number;
+  scaleWidth: number;
+}
+
+/** A pane under volume: its height and what it draws. */
+export interface PaneContent {
+  height: number;
+  plots: Plot[];
+}
+
+/** Everything one chart shows. Plot colours are already resolved. */
+export interface ChartContent {
+  bars: Bar[];
+  priceHeight: number;
+  volumeHeight: number;
+  pricePlots: Plot[];
+  panes: PaneContent[];
+}
+
+/** The bar under the cursor, and the price at the cursor when it is on the price pane. */
+export interface Hover {
+  time: Time;
+  cursorPrice: number | null;
+}
+
+/** Paints over the price pane, above the bars, each time the chart repaints. */
+export type OverlayPainter = (context: CanvasRenderingContext2D) => void;
+
+/** The price pane as drawings need it: its size, its two scales both ways, and a layer to paint on. */
+export interface PricePane {
+  size: () => { width: number; height: number };
+  xOfBar: (position: number) => number | null;
+  barAtX: (x: number) => number | null;
+  yOfPrice: (price: number) => number | null;
+  priceAtY: (y: number) => number | null;
+  /** Sets what is painted over the bars; it survives every `show`. */
+  setOverlay: (painter: OverlayPainter) => void;
+  repaint: () => void;
+  /** While held, a drag moves a drawing instead of panning the chart. */
+  holdView: (held: boolean) => void;
+}
+
+/** The chart engine as the rest of the library sees it (P2): no vendor type crosses this line. */
+export interface ChartEngine {
+  pricePane: PricePane;
+  /** Draws the content, replacing whatever was shown. */
+  show: (content: ChartContent) => void;
+  /** Calls the listener with the hovered bar, or null when the cursor leaves. */
+  onHover: (listener: (hover: Hover | null) => void) => void;
+  /** Each pane's top edge in pixels from the chart's top: price, volume, then the content's panes. */
+  paneTops: () => number[];
+  destroy: () => void;
+}
+
+export const PRICE_PANE = 0;
+export const VOLUME_PANE = 1;
+export const FIRST_INDICATOR_PANE = 2;

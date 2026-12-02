@@ -1,0 +1,68 @@
+/* The token file: the only place a design value is written (docs/ui/design.md). A host
+   overrides any of these on the workbench's container (P5). Series values are the dataviz
+   reference palette's, validated for both themes. */
+/* No color-scheme here: light or dark is the host's (its own `color-scheme`), and every
+   light-dark() below follows it. A host that sets none gets light. */
+.chart-workbench {
+  --cw-canvas: light-dark(#ffffff, #191919);
+  --cw-chrome: light-dark(#f4f4f5, #222222);
+  --cw-ink: light-dark(#191919, #efefef);
+  --cw-ink-muted: light-dark(#666666, #9c9c9c);
+  --cw-line: light-dark(#e7e7e7, #303030);
+  --cw-line-strong: light-dark(#8a8a8a, #7a7a7a);
+  --cw-action: light-dark(#4338a8, #a9a2f5);
+  --cw-action-subtle: light-dark(#e8e6fb, #33305c);
+  --cw-up: light-dark(#008a17, #0aac23);
+  --cw-down: light-dark(#dc3c3d, #eb6263);
+  --cw-drawing: var(--cw-action);
+  --cw-series-blue: light-dark(#257de0, #338ced);
+  --cw-series-orange: light-dark(#f47230, #e76624);
+  --cw-series-aqua: light-dark(#00b894, #00a888);
+  --cw-series-yellow: light-dark(#f2a600, #d28e05);
+  --cw-series-magenta: light-dark(#ee7fac, #e24d8b);
+  --cw-series-green: light-dark(#008a17, #0aac23);
+  --cw-series-violet: light-dark(#6a4ce2, #9887ef);
+  --cw-series-red: light-dark(#ec4647, #eb6263);
+  --cw-band-opacity: 0.14;
+  /* Behind a legend row, so its words stay readable where they cross the bars. */
+  --cw-legend-backing: color-mix(in srgb, var(--cw-canvas) 82%, transparent);
+  --cw-volume-opacity: 0.45;
+
+  --cw-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cw-text: 12px;
+  --cw-text-small: 11px;
+  --cw-weight-value: 600;
+
+  --cw-radius: 5px;
+  --cw-space: 4px;
+  --cw-control-height: 28px;
+  /* The rail holds one control and its padding, so it widens with the control on touch. */
+  --cw-rail-width: calc(var(--cw-control-height) + var(--cw-space) * 3);
+  --cw-price-pane-height: 340px;
+  --cw-volume-pane-height: 90px;
+  --cw-pane-height: 110px;
+  --cw-pane-min-height: 64px;
+  /* Wide enough for "1,400.00" at the small text size, so the engine never widens it and the
+     legend's right edge stays clear of the scale (measured 74 px, 2026-12-02). */
+  --cw-scale-width: 76px;
+  --cw-dot-size: 8px;
+  --cw-swatch-size: 14px;
+  --cw-layer-legend: 3;
+}
+
+@media (pointer: coarse) {
+  .chart-workbench {
+    --cw-control-height: 44px;
+    --cw-swatch-size: 28px;
+  }
+}
+
+/* Added with the drawing tools. */
+.chart-workbench {
+  --cw-narrow: 600px; /* documented: container queries can't read a variable, so styles.css repeats it */
+  --cw-handle-radius: 4px;
+  --cw-line-thin: 1px;
+  --cw-layer-controls: 4;
+  --cw-focus-ring: 2px;
+  --cw-drawing-bar-top: 44px;
+}

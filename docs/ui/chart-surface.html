@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart workbench: the chart surface (wireframe)</title>
+<style>
+  /* A wireframe: neutral greys and one accent, so it is read as a layout, not a finished look.
+     The real colours come from the host's tokens (docs/ui/design.md, "Colors"). */
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f6f6f7, #17181b);
+    --paper: light-dark(#ffffff, #1f2125);
+    --chrome: light-dark(#eeeef0, #26282d);
+    --ink: light-dark(#1d1f24, #e8e9ec);
+    --muted: light-dark(#63666e, #a3a6ae);
+    --line: light-dark(#d9dadd, #383b42);
+    --line-strong: light-dark(#8b8e96, #7a7d86);
+    --accent: light-dark(#4338a8, #a9a2f5);
+    --accent-subtle: light-dark(#e8e6fb, #33305c);
+    --bar: light-dark(#9a9da5, #70737c);
+    --band: light-dark(#4338a81f, #a9a2f52e);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 6px; }
+  p { margin: 6px 0; max-width: 72ch; }
+  .status { color: var(--muted); }
+  .ask { border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper);
+         padding: 12px 16px; margin: 16px 0; max-width: 72ch; }
+  .ask ol { margin: 6px 0 0; padding-left: 20px; }
+  .note { color: var(--muted); font-size: 13px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 12px 0; min-width: 0; }
+  figcaption { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+
+  /* The workbench itself. Its container width decides the layout, not the window's. */
+  .workbench { container-type: inline-size; border: 1px solid var(--line-strong); border-radius: 6px;
+               background: var(--paper); overflow: hidden; font-size: 12px; line-height: 1.3; }
+  .desktop { width: min(100%, 1100px); }
+  .phone { width: 390px; max-width: 100%; }
+  .top-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--chrome);
+             border-bottom: 1px solid var(--line); }
+  .spacer { flex: 1; }
+  .divider { width: 1px; align-self: stretch; background: var(--line); margin: 2px 2px; }
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--line-strong);
+            border-radius: 5px; background: var(--paper); color: var(--ink); white-space: nowrap; }
+  .button.chosen { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent);
+                   font-weight: 600; }
+  .button.quiet { border-color: transparent; background: none; }
+  .body { display: flex; }
+  .rail { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; width: 40px; flex: none;
+          background: var(--chrome); border-right: 1px solid var(--line); }
+  .rail .button { width: 30px; padding: 0; border-color: transparent; background: none; }
+  .rail .button.chosen { background: var(--accent-subtle); border-color: var(--accent); }
+  .rail .apart { margin-top: auto; }
+  .panes { flex: 1; min-width: 0; }
+  .pane { position: relative; display: flex; border-bottom: 1px solid var(--line); }
+  .plot { position: relative; flex: 1; min-width: 0; }
+  .scale { width: 56px; flex: none; border-left: 1px solid var(--line); color: var(--muted);
+           display: flex; flex-direction: column; justify-content: space-between; padding: 6px 6px;
+           font-variant-numeric: tabular-nums; text-align: right; }
+  .legend { position: absolute; top: 4px; left: 8px; right: 8px; display: flex; flex-direction: column;
+            gap: 2px; pointer-events: none; }
+  .row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .row .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                font-variant-numeric: tabular-nums; }
+  .row b { font-weight: 600; }
+  .row .muted { color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .dot.second { background: var(--bar); }
+  .mini { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 18px;
+          border: 1px solid var(--line); border-radius: 4px; color: var(--muted); flex: none; }
+  svg.candles, svg.series { display: block; width: 100%; }
+  .price .plot { height: 300px; }
+  .volume .plot, .reading .plot { height: 84px; }
+  .phone .price .plot { height: 220px; }
+  .phone .volume .plot, .phone .reading .plot { height: 64px; }
+  .axis { display: flex; justify-content: space-around; padding: 4px 56px 4px 40px; color: var(--muted); }
+  .phone .axis { padding-left: 0; }
+  .drawing-bar { position: absolute; top: 44px; left: 50%; translate: -50% 0; display: flex; gap: 6px;
+                 align-items: center; padding: 4px 8px; background: var(--paper);
+                 border: 1px solid var(--line-strong); border-radius: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; background: var(--bar); }
+  .swatch.on { background: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+  .callout { position: absolute; font-size: 11px; color: var(--accent); background: var(--paper);
+             border: 1px dashed var(--accent); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+
+  .menu { width: 300px; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 6px;
+          background: var(--paper); padding: 8px; font-size: 12px; }
+  .menu .search { border: 1px solid var(--line-strong); border-radius: 5px; padding: 5px 8px;
+                  color: var(--muted); margin-bottom: 8px; }
+  .menu h3 { margin: 8px 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .menu .item { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .menu .item.off { color: var(--muted); }
+  .box { width: 14px; height: 14px; border: 1px solid var(--line-strong); border-radius: 3px; flex: none; }
+  .box.ticked { background: var(--accent); border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .grid .button { height: 44px; flex-direction: column; font-size: 10px; padding: 0 2px; }
+  .ask.open { border-color: var(--accent); }
+  .cells { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-width: 0; }
+  .cell { position: relative; border: 1px solid var(--line); min-width: 0; }
+  .cell.active { border: 2px solid var(--accent); }
+  .cell .plot { height: 170px; }
+  .cell .name { font-weight: 600; }
+  .cell.dimmed svg { opacity: .3; }
+  .state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; gap: 8px; text-align: center; padding: 12px; }
+  .glyph { display: inline-grid; gap: 2px; width: 16px; height: 14px; }
+  .glyph i { border: 1.5px solid currentColor; border-radius: 1px; }
+  .glyph.two { grid-template-columns: 1fr 1fr; }
+  .glyph.stacked { grid-template-rows: 1fr 1fr; }
+  .glyph.four { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .menu .item.lit { background: var(--accent-subtle); border-radius: 4px; }
+  .menu .item .muted { color: var(--muted); }
+  .menu .item .end { margin-left: auto; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+  .picker-row { display: flex; gap: 6px; }
+  table { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The chart surface</h1>
+  <p class="status">Status: accepted by the owner, 2 Dec 2026, with one Position tool for long and short (two buttons later if one doesn't serve).</p>
+  <p>How the chart, its drawing tools, its timeframe buttons and its indicators are laid out, on a
+     desktop and on a phone. The reasons, the tokens and the states are in
+     <a href="design.md">design.md</a>; this page shows the layout and nothing else.</p>
+
+  <p class="note">A wireframe: greys and one accent. Bars, values and indicator names are made up.
+     The finished chart takes its colours and typeface from the product it sits in.</p>
+
+  <h2>Desktop: container 600 px and wider</h2>
+  <p>A drawing is selected, so the drawing bar is showing. Trend line is the armed tool in the rail.</p>
+  <figure>
+    <div class="workbench desktop">
+      <div class="top-bar">
+        <span class="button chosen">D</span><span class="button">W</span><span class="button">M</span>
+        <span class="divider"></span>
+        <span class="button">ƒ Indicators</span>
+        <span class="spacer"></span>
+        <span class="button" title="Undo">↶</span><span class="button" title="Redo">↷</span>
+        <span class="button chosen" title="Magnet: clicks land on highs and lows">Magnet</span>
+      </div>
+      <div class="body">
+        <div class="rail">
+          <span class="button chosen" title="Trend line"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13 14 3"/></svg></span>
+          <span class="button" title="Segment"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12 12 4"/><circle cx="3" cy="12" r="1.5"/><circle cx="12" cy="4" r="1.5"/></svg></span>
+          <span class="button" title="Horizontal line"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8h14"/></svg></span>
+          <span class="button" title="Horizontal ray"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h11"/><circle cx="4" cy="8" r="1.5"/></svg></span>
+          <span class="button" title="Vertical line"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v14"/></svg></span>
+          <span class="button" title="Rectangle"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="8"/></svg></span>
+          <span class="button" title="Parallel channel"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 14 3M2 14 14 7"/></svg></span>
+          <span class="button" title="Fibonacci retracement"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12M2 7h12M2 10h12M2 13h12"/></svg></span>
+          <span class="button" title="Position"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="10" height="7"/><rect x="3" y="9" width="10" height="5" stroke-dasharray="2 2"/></svg></span>
+          <span class="button" title="Measure"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13 14 3" stroke-dasharray="2 2"/><path d="M11 3h3v3"/></svg></span>
+          <span class="button" title="Text note">T</span>
+          <span class="button apart" title="Hide all drawings"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/></svg></span>
+          <span class="button" title="Delete all drawings"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M6 4V2h4v2M4.5 4l.5 10h6l.5-10"/></svg></span>
+        </div>
+        <div class="panes">
+          <div class="pane price">
+            <div class="plot">
+              <svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="300" aria-hidden="true">
+                <g id="bars" stroke="var(--bar)" fill="var(--bar)" stroke-width="2">
+                  <path d="M30 220v40M60 205v45M90 190v40M120 200v38M150 170v45M180 150v40M210 160v42M240 135v40M270 120v38M300 130v44M330 110v36M360 95v40M390 105v42M420 120v40M450 140v44M480 125v40M510 105v38M540 90v40M570 100v36M600 80v40M630 70v36M660 85v40M690 65v36M720 50v38M750 60v34" fill="none"/>
+                  <path d="M24 228h12v22H24zM54 214h12v26H54zM84 198h12v20H84zM114 208h12v20h-12zM144 180h12v25h-12zM174 158h12v22h-12zM204 170h12v22h-12zM234 144h12v22h-12zM264 128h12v20h-12zM294 140h12v24h-12zM324 118h12v18h-12zM354 104h12v20h-12zM384 114h12v24h-12zM414 130h12v20h-12zM444 150h12v24h-12zM474 134h12v20h-12zM504 114h12v18h-12zM534 98h12v22h-12zM564 108h12v18h-12zM594 88h12v22h-12zM624 78h12v18h-12zM654 94h12v22h-12zM684 72h12v20h-12zM714 58h12v20h-12zM744 68h12v18h-12z"/>
+                </g>
+                <path d="M30 262 800 70" stroke="var(--accent)" stroke-width="2" fill="none"/>
+                <circle cx="30" cy="262" r="4" fill="var(--paper)" stroke="var(--accent)" stroke-width="2"/>
+                <circle cx="450" cy="157" r="4" fill="var(--paper)" stroke="var(--accent)" stroke-width="2"/>
+                <rect x="480" y="60" width="150" height="50" fill="var(--band)" stroke="var(--line-strong)"/>
+                <path d="M0 150h800" stroke="var(--line-strong)" stroke-dasharray="4 4"/>
+                <circle cx="150" cy="222" r="4" fill="var(--accent)"/>
+                <circle cx="450" cy="192" r="4" fill="var(--accent)"/>
+              </svg>
+              <div class="legend">
+                <div class="row"><span class="words"><b>12 Nov 2026 · 1,412.50</b> <span class="muted">· O 1,398.00 H 1,420.00 L 1,391.00 C 1,415.00</span></span></div>
+                <div class="row"><span class="dot"></span><span class="words">Reversal days</span><span class="mini" title="Hide">◉</span><span class="mini" title="Remove">✕</span></div>
+              </div>
+              <div class="drawing-bar">
+                <span class="swatch on"></span><span class="swatch"></span><span class="swatch"></span><span class="swatch"></span><span class="swatch"></span>
+                <span class="divider"></span>
+                <span class="mini" title="Width">─</span><span class="mini" title="Width">═</span><span class="mini" title="Dashed">┄</span>
+                <span class="divider"></span>
+                <span class="mini" title="Lock">🔒︎</span><span class="mini" title="Delete">🗑︎</span>
+              </div>
+              <span class="callout" style="top: 82px; left: 50%; translate: -50% 0;">drawing bar: only while a drawing is selected</span>
+              <span class="callout" style="top: 156px; left: 12px;">level, with its price</span>
+            </div>
+            <div class="scale"><span>1,440</span><span>1,400</span><span>1,360</span><span>1,320</span></div>
+          </div>
+          <div class="pane volume">
+            <div class="plot">
+              <svg class="series" viewBox="0 0 800 84" preserveAspectRatio="none" height="84" aria-hidden="true">
+                <path fill="var(--bar)" opacity=".55" d="M24 50h12v34H24zM54 40h12v44H54zM84 56h12v28H84zM114 60h12v24h-12zM144 30h12v54h-12zM174 44h12v40h-12zM204 58h12v26h-12zM234 46h12v38h-12zM264 52h12v32h-12zM294 62h12v22h-12zM324 48h12v36h-12zM354 36h12v48h-12zM384 60h12v24h-12zM414 54h12v30h-12zM444 28h12v56h-12zM474 50h12v34h-12zM504 58h12v26h-12zM534 42h12v42h-12zM564 62h12v22h-12zM594 46h12v38h-12zM624 54h12v30h-12zM654 60h12v24h-12zM684 40h12v44h-12zM714 34h12v50h-12zM744 56h12v28h-12z"/>
+              </svg>
+              <div class="legend"><div class="row"><span class="words">Volume <b>8.2M</b> <span class="muted">· Delivered 54%</span></span><span class="mini" title="Hide">◉</span></div></div>
+            </div>
+            <div class="scale"><span>12M</span><span>0</span></div>
+          </div>
+          <div class="pane reading">
+            <div class="plot">
+              <svg class="series" viewBox="0 0 800 84" preserveAspectRatio="none" height="84" aria-hidden="true">
+                <path d="M0 50h800" stroke="var(--line-strong)" stroke-dasharray="3 4"/>
+                <path d="M24 60 84 52 144 34 204 44 264 40 324 56 384 62 444 30 504 48 564 58 624 46 684 36 744 42" stroke="var(--accent)" stroke-width="2" fill="none"/>
+              </svg>
+              <div class="legend"><div class="row"><span class="words">Delivery against its year <b>+12%</b></span><span class="mini" title="Hide">◉</span><span class="mini" title="Remove">✕</span></div></div>
+            </div>
+            <div class="scale"><span>+40%</span><span>−40%</span></div>
+          </div>
+          <div class="pane reading">
+            <div class="plot">
+              <svg class="series" viewBox="0 0 800 84" preserveAspectRatio="none" height="84" aria-hidden="true">
+                <path d="M0 40H250V34H500V30H800" stroke="var(--accent)" stroke-width="2" fill="none"/>
+                <path d="M0 56H250V60H500V54H800" stroke="var(--bar)" stroke-width="2" fill="none"/>
+              </svg>
+              <div class="legend"><div class="row"><span class="words">FII and DII</span><span class="dot"></span><span class="words">FII <b>39.4</b></span><span class="dot second"></span><span class="words">DII <b>43.6</b></span><span class="mini" title="Hide">◉</span><span class="mini" title="Remove">✕</span></div></div>
+            </div>
+            <div class="scale"><span>45</span><span>35</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="axis"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+    </div>
+  </figure>
+
+  <h2>Phone: container under 600 px</h2>
+  <p>The rail is gone: "Draw" opens the same tools as a grid. Buttons are 44 px tall on touch
+     (drawn at desktop height here). The magnet moves into the Draw menu.</p>
+  <div class="frames">
+    <figure>
+      <figcaption>The chart</figcaption>
+      <div class="workbench phone">
+        <div class="top-bar">
+          <span class="button chosen">D</span><span class="button">W</span><span class="button">M</span>
+          <span class="button" title="Indicators">ƒ</span><span class="button">Draw</span>
+          <span class="spacer"></span>
+          <span class="button">↶</span><span class="button">↷</span>
+        </div>
+        <div class="panes">
+          <div class="pane price">
+            <div class="plot">
+              <svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="220" aria-hidden="true">
+                <use href="#bars"/>
+                <path d="M0 150h800" stroke="var(--line-strong)" stroke-dasharray="4 4"/>
+              </svg>
+              <div class="legend">
+                <div class="row"><span class="words"><b>12 Nov · 1,412.50</b></span></div>
+                <div class="row"><span class="dot"></span><span class="words">Reversal days</span><span class="mini">◉</span><span class="mini">✕</span></div>
+              </div>
+            </div>
+            <div class="scale"><span>1,440</span><span>1,380</span><span>1,320</span></div>
+          </div>
+          <div class="pane volume">
+            <div class="plot"><div class="legend"><div class="row"><span class="words">Volume <b>8.2M</b></span><span class="mini">◉</span></div></div></div>
+            <div class="scale"><span>12M</span></div>
+          </div>
+          <div class="pane reading">
+            <div class="plot"><div class="legend"><div class="row"><span class="words">Delivery against its year <b>+12%</b></span><span class="mini">◉</span><span class="mini">✕</span></div></div></div>
+            <div class="scale"><span>+40%</span></div>
+          </div>
+        </div>
+        <div class="axis"><span>Sep</span><span>Oct</span><span>Nov</span></div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>The Draw menu (phone)</figcaption>
+      <div class="menu">
+        <div class="grid">
+          <span class="button chosen">Trend</span><span class="button">Segment</span><span class="button">H line</span><span class="button">H ray</span>
+          <span class="button">V line</span><span class="button">Rectangle</span><span class="button">Channel</span><span class="button">Fib</span>
+          <span class="button">Position</span><span class="button">Measure</span><span class="button">Text</span><span class="button chosen">Magnet</span>
+          <span class="button">Hide all</span><span class="button">Delete all</span>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <h2>The Indicators menu</h2>
+  <p>Opens under its button on both widths. Ticking a row adds the indicator; several can be on at
+     once. A row the chosen timeframe has no data for is greyed, with the reason.</p>
+  <figure>
+    <div class="menu">
+      <div class="search">Search indicators</div>
+      <h3>On the price</h3>
+      <div class="item"><span class="box ticked"></span>Reversal days</div>
+      <div class="item"><span class="box"></span>Leg ends</div>
+      <h3>Delivery</h3>
+      <div class="item"><span class="box ticked"></span>Delivery against its year</div>
+      <h3>Futures</h3>
+      <div class="item"><span class="box"></span>OI change</div>
+      <div class="item off"><span class="box"></span>OI quadrant · daily only</div>
+      <h3>Ownership</h3>
+      <div class="item"><span class="box ticked"></span>FII and DII</div>
+      <div class="item"><span class="box"></span>DII by type</div>
+    </div>
+  </figure>
+
+
+  <h2>Security, grid and saved layouts</h2>
+  <p class="status">Accepted by the owner, 2 Dec 2026.</p>
+  <p>Only where the host lists securities to pick from (the Stocks and Market charts). A drill's
+     chart stays exactly as drawn above: no name, no picker, no grid.</p>
+  <p>The top bar gains three buttons: the security at the far left, and the grid and the saved
+     layout before undo. One chart is <b>active</b> (the accent border); the top bar and the tool
+     rail act on it. Click another chart to make it active.</p>
+  <figure>
+    <figcaption>Four charts. Top left is active; bottom left is loading a pick; bottom right failed to load.</figcaption>
+    <div class="workbench desktop">
+      <div class="top-bar">
+        <span class="button"><b>RELIANCE</b> ▾</span>
+        <span class="divider"></span>
+        <span class="button chosen">D</span><span class="button">W</span><span class="button">M</span>
+        <span class="divider"></span>
+        <span class="button">ƒ Indicators</span>
+        <span class="spacer"></span>
+        <span class="button" title="Grid"><span class="glyph four"><i></i><i></i><i></i><i></i></span></span>
+        <span class="button">Wyckoff daily ▾</span>
+        <span class="divider"></span>
+        <span class="button" title="Undo">↶</span><span class="button" title="Redo">↷</span>
+        <span class="button chosen">Magnet</span>
+      </div>
+      <div class="body">
+        <div class="rail">
+          <span class="button">╱</span><span class="button">─</span><span class="button">▭</span><span class="button">T</span>
+          <span class="button apart">◉</span>
+        </div>
+        <div class="cells">
+          <div class="cell active">
+            <div class="plot">
+              <svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="170" aria-hidden="true"><use href="#bars"/></svg>
+              <div class="legend"><div class="row"><span class="words"><span class="name">RELIANCE</span> <span class="muted">· Daily · 12 Nov 2026 · 1,412.50</span></span></div></div>
+            </div>
+          </div>
+          <div class="cell ">
+            <div class="plot">
+              <svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="170" aria-hidden="true"><use href="#bars"/></svg>
+              <div class="legend"><div class="row"><span class="words"><span class="name">RELIANCE</span> <span class="muted">· Weekly · 12 Nov 2026 · 1,412.50</span></span></div></div>
+            </div>
+          </div>
+          <div class="cell dimmed">
+            <div class="plot">
+              <svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="170" aria-hidden="true"><use href="#bars"/></svg>
+              <div class="legend"><div class="row"><span class="words"><span class="name">HDFCBANK</span> <span class="muted">· Daily · 12 Nov 2026 · 1,412.50</span></span></div></div><div class="state"><b>Loading TCS…</b></div>
+            </div>
+          </div>
+          <div class="cell">
+            <div class="plot"><div class="state"><span>Couldn't load INFY: the data service didn't answer.</span><span class="button">Try again</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <div class="frames">
+    <figure>
+      <figcaption>The security button's list: type to search, Enter takes the first</figcaption>
+      <div class="menu">
+        <div class="search">rel</div>
+        <div class="item lit"><b>RELIANCE</b><span class="muted">Reliance Industries · Oil and gas</span></div>
+        <div class="item"><b>RELAXO</b><span class="muted">Relaxo Footwears · Consumer</span></div>
+        <div class="item"><b>JIOFIN</b><span class="muted">Jio Financial · Reliance group</span></div>
+        <hr>
+        <div class="item off">3 of 351 securities</div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>The grid button's menu</figcaption>
+      <div class="menu" style="width: auto;">
+        <div class="picker-row">
+          <span class="button" title="One chart"><span class="glyph"><i></i></span></span>
+          <span class="button" title="Two side by side"><span class="glyph two"><i></i><i></i></span></span>
+          <span class="button" title="Two stacked"><span class="glyph stacked"><i></i><i></i></span></span>
+          <span class="button chosen" title="Four"><span class="glyph four"><i></i><i></i><i></i><i></i></span></span>
+        </div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>The saved layouts menu. A layout keeps the grid and each chart's security, timeframe and indicators; drawings stay with their stock</figcaption>
+      <div class="menu">
+        <div class="item lit"><b>Wyckoff daily</b><span class="mini end" title="Delete">🗑︎</span></div>
+        <div class="item">Ownership, four stocks<span class="mini end" title="Delete">🗑︎</span></div>
+        <div class="item">Delete "NIFTY and VIX"? <span class="button end">Delete</span><span class="button">Keep</span></div>
+        <hr>
+        <div class="item off">Save <span class="muted end">no changes</span></div>
+        <div class="item">Save as…</div>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>Phone: the active chart only; no grid button</figcaption>
+      <div class="workbench phone">
+        <div class="top-bar">
+          <span class="button"><b>RELIANCE</b> ▾</span>
+          <span class="button chosen">D</span><span class="button">W</span><span class="button">M</span>
+          <span class="button">ƒ</span><span class="button">Draw</span>
+          <span class="spacer"></span>
+          <span class="button" title="Saved layouts">▤</span>
+        </div>
+        <div class="cell" style="border: 0;">
+          <div class="plot"><svg class="candles" viewBox="0 0 800 300" preserveAspectRatio="none" height="170" aria-hidden="true"><use href="#bars"/></svg></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <h2>What sits where</h2>
+  <table>
+    <tr><th>Part</th><th>Holds</th></tr>
+    <tr><td>Top bar</td><td>Timeframes (the chosen one filled), Indicators; at the right undo, redo, magnet. Where securities can be picked: the security first, and the grid and saved layout before undo</td></tr>
+    <tr><td>Tool rail</td><td>Eleven tools, top to bottom as drawn; apart at the bottom, hide all and delete all (which asks in place before deleting)</td></tr>
+    <tr><td>Price pane, first line</td><td>The bar under the cursor (the latest bar when the cursor is elsewhere): its date, the price at the cursor, then open, high, low, close</td></tr>
+    <tr><td>Legend rows</td><td>One per indicator, with its values and its dots' words under the cursor, and its hide and remove buttons (shown on hover with a mouse, always on touch)</td></tr>
+    <tr><td>Drawing bar</td><td>Colour, width, dash, lock, delete for the selected drawing. Never covers the first line</td></tr>
+    <tr><td>Panes</td><td>Volume, then one per pane indicator in the order added, on one time axis</td></tr>
+  </table>
+</main>
+</body>
+</html>

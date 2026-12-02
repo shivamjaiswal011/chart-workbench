@@ -1,0 +1,34 @@
+# Timeframes: switching bars in the chart, and where a drawing sits on each
+
+Status: draft for review. To build in increment 4; the anchor mapping is built 2026-12-02 (`src/drawing/anchor-position.ts`).
+
+## Inputs
+- The host's timeframes, in the order to show them: `{ id, label, bars }` (P1: the library builds none of them). Bars are in time order with unique times.
+- The host's `anchorBy`: `time` (the default) or `position`.
+- A drawing's anchors ([drawings](drawings.md#inputs)).
+
+## Rules
+1. **The buttons** list the timeframes by label. One is always chosen: the one remembered under the host's key if it still exists, else the first.
+2. **A switch** replaces the bars of the price and volume panes, redraws each shown indicator from its plots for that timeframe, and fits the view to the new bars. Zoom doesn't carry over: a bar range on one timeframe means nothing on another.
+3. **An anchor's bar, by time**: the last bar whose time is at or before the anchor's time. On the timeframe the drawing was made on, that is its own bar; on a longer one, the week or month that holds it. Its position on the axis is that bar's index plus `barsPast`.
+4. **An anchor before the first bar** has no bar: the drawing isn't painted on that timeframe.
+5. **`barsPast`** is kept only on the timeframe the drawing was made on; on any other it counts as 0, because five daily bars past the end aren't five weekly ones.
+6. **By position** (a host that hides dates): an anchor's bar is the n-th bar, n stored in `time`. Drawings then belong to one timeframe, and the host gives each timeframe its own storage key.
+7. **An indicator with no plots for the chosen timeframe** stays in the menu and the legend, greyed, with the host's reason ("daily only"); its pane closes until a timeframe that has it is chosen.
+
+## Edge cases
+- One timeframe: no buttons are shown.
+- A timeframe with no bars: its button is disabled.
+- Times as dates compare as text (`YYYY-MM-DD` sorts in date order); numeric times compare as numbers. A host must not mix the two across its timeframes.
+
+## Tests
+- A daily anchor on a Wednesday lands on its week's bar (dated Monday) and its month's bar.
+- An anchor dated before the first bar has no position.
+- An anchor past the end keeps `barsPast` on its own timeframe and loses it on another.
+- By position, anchor 12 is bar 12 whatever the times are.
+
+## Assumptions
+- A4: showing a daily drawing on the bar that holds its time is what the reader expects on weekly and monthly. Status: Unverified, [assumptions.md#a4](../assumptions.md#a4)
+
+## Open items
+- Intraday timeframes need times with a clock part; rule 3 holds for them, the text comparison in the edge cases doesn't. Decide with the first host that has intraday bars.

@@ -1,0 +1,328 @@
+/* Component rules. Every value is a token from tokens.css; no literal design value here. */
+.chart-workbench {
+  position: relative;
+  /* The engine layers its own canvases; the legends sit above them, inside this stack only. */
+  isolation: isolate;
+  background: var(--cw-canvas);
+  color: var(--cw-ink);
+  font: var(--cw-text) / 1.3 var(--cw-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-legend {
+  position: absolute;
+  left: var(--cw-space);
+  right: calc(var(--cw-scale-width) + var(--cw-space) * 2);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cw-space) / 2);
+  pointer-events: none;
+  z-index: var(--cw-layer-legend);
+}
+
+.cw-legend-row {
+  display: flex;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 var(--cw-space);
+  border-radius: var(--cw-radius);
+  background: var(--cw-legend-backing);
+  align-items: center;
+  gap: calc(var(--cw-space) * 1.5);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cw-legend-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cw-legend-value {
+  font-weight: var(--cw-weight-value);
+  /* A value is never cut: on a narrow pane the labels beside it give way first. */
+  flex-shrink: 0;
+}
+
+.cw-legend-muted {
+  color: var(--cw-ink-muted);
+}
+
+.cw-dot {
+  flex: none;
+  width: var(--cw-dot-size);
+  height: var(--cw-dot-size);
+  border-radius: 50%;
+}
+
+.cw-message {
+  padding: calc(var(--cw-space) * 4);
+  color: var(--cw-ink-muted);
+}
+
+/* --- layout: top bar, tool rail, stage --- */
+.chart-workbench {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The workbench's own ring sits outside it: an inset one is painted over by the bars and the top bar. */
+.chart-workbench:focus-visible {
+  outline: var(--cw-focus-ring) solid var(--cw-action);
+}
+
+.chart-workbench button:focus-visible,
+.cw-text-entry:focus-visible {
+  outline: var(--cw-focus-ring) solid var(--cw-action);
+  outline-offset: calc(var(--cw-focus-ring) * -1);
+}
+
+.cw-body {
+  display: flex;
+  position: relative;
+}
+
+.cw-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.cw-placing .cw-chart {
+  cursor: crosshair;
+}
+
+.cw-top-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--cw-space);
+  padding: var(--cw-space) calc(var(--cw-space) * 2);
+  background: var(--cw-chrome);
+  border-bottom: var(--cw-line-thin) solid var(--cw-line);
+}
+
+.cw-spacer {
+  flex: 1;
+}
+
+.cw-divider {
+  align-self: stretch;
+  width: var(--cw-line-thin);
+  background: var(--cw-line);
+}
+
+/* --- buttons --- */
+.cw-button,
+.cw-rail-button,
+.cw-mini,
+.cw-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cw-space);
+  box-sizing: border-box;
+  min-width: var(--cw-control-height);
+  height: var(--cw-control-height);
+  padding: 0 calc(var(--cw-space) * 2);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  background: var(--cw-canvas);
+  color: var(--cw-ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cw-rail-button,
+.cw-mini {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.cw-button:disabled,
+.cw-rail-button:disabled,
+.cw-mini:disabled {
+  color: var(--cw-ink-muted);
+  border-color: var(--cw-line);
+  cursor: default;
+}
+
+.cw-rail-button:disabled,
+.cw-mini:disabled {
+  border-color: transparent;
+}
+
+.cw-on {
+  background: var(--cw-action-subtle);
+  border-color: var(--cw-action);
+  color: var(--cw-action);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cw-button:hover:enabled,
+  .cw-rail-button:hover:enabled,
+  .cw-mini:hover:enabled {
+    border-color: var(--cw-ink);
+  }
+}
+
+/* --- tool rail --- */
+.cw-rail {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cw-space) / 2);
+  box-sizing: border-box;
+  width: var(--cw-rail-width);
+  height: 100%;
+  padding: var(--cw-space);
+  align-items: center;
+  background: var(--cw-chrome);
+  border-right: var(--cw-line-thin) solid var(--cw-line);
+}
+
+.cw-rail-apart {
+  margin-top: auto;
+}
+
+.cw-confirm {
+  position: absolute;
+  left: calc(var(--cw-rail-width) + var(--cw-space));
+  bottom: var(--cw-space);
+  z-index: var(--cw-layer-controls);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cw-space) * 2);
+  padding: var(--cw-space) calc(var(--cw-space) * 2);
+  background: var(--cw-canvas);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  white-space: nowrap;
+}
+
+.cw-confirm[hidden],
+.cw-drawing-bar[hidden],
+.cw-text-entry[hidden] {
+  display: none;
+}
+
+.cw-draw-button {
+  display: none;
+}
+
+/* --cw-narrow: a container under 600 px has no rail; "Draw" opens the same tools as a grid. */
+@container (max-width: 599px) {
+  .cw-draw-button {
+    display: inline-flex;
+  }
+
+  .cw-rail-slot {
+    display: none;
+  }
+
+  .cw-tools-open .cw-rail-slot {
+    display: block;
+    position: absolute;
+    top: var(--cw-space);
+    left: var(--cw-space);
+    z-index: var(--cw-layer-controls);
+  }
+
+  .cw-tools-open .cw-rail {
+    flex-flow: row wrap;
+    width: calc(var(--cw-control-height) * 4 + var(--cw-space) * 4);
+    height: auto;
+    border: var(--cw-line-thin) solid var(--cw-line-strong);
+    border-radius: var(--cw-radius);
+    background: var(--cw-canvas);
+  }
+
+  .cw-tools-open .cw-rail-apart {
+    margin-top: 0;
+  }
+
+  .cw-confirm {
+    left: 0;
+    top: 100%;
+    bottom: auto;
+  }
+}
+
+/* --- the selected drawing's bar --- */
+.cw-drawing-bar {
+  position: absolute;
+  top: var(--cw-drawing-bar-top);
+  left: 50%;
+  translate: -50% 0;
+  z-index: var(--cw-layer-controls);
+  display: flex;
+  align-items: center;
+  gap: var(--cw-space);
+  max-width: calc(100% - var(--cw-space) * 4);
+  overflow-x: auto;
+  padding: var(--cw-space);
+  background: var(--cw-canvas);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+}
+
+.cw-swatch {
+  flex: none;
+  min-width: var(--cw-swatch-size);
+  width: var(--cw-swatch-size);
+  height: var(--cw-swatch-size);
+  padding: 0;
+  border-color: transparent;
+}
+
+.cw-swatch.cw-on {
+  outline: var(--cw-focus-ring) solid var(--cw-ink);
+  outline-offset: var(--cw-line-thin);
+}
+
+.cw-mini {
+  flex: none;
+}
+
+.cw-line-sample {
+  width: var(--cw-swatch-size);
+  border-top: var(--cw-line-thin) solid currentColor;
+}
+
+.cw-width-2 {
+  border-top-width: calc(var(--cw-line-thin) * 2);
+}
+
+.cw-width-3 {
+  border-top-width: calc(var(--cw-line-thin) * 3);
+}
+
+.cw-dash-dashed {
+  border-top-style: dashed;
+}
+
+.cw-dash-dotted {
+  border-top-style: dotted;
+}
+
+/* --- a note's text field --- */
+.cw-text-entry {
+  position: absolute;
+  z-index: var(--cw-layer-controls);
+  box-sizing: border-box;
+  width: calc(var(--cw-control-height) * 6);
+  height: var(--cw-control-height);
+  padding: 0 calc(var(--cw-space) * 2);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  background: var(--cw-canvas);
+  color: var(--cw-ink);
+  font: inherit;
+}
+
+@media (pointer: coarse) {
+  .cw-text-entry {
+    font-size: max(16px, var(--cw-text));
+  }
+}

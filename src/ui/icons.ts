@@ -1,0 +1,32 @@
+/** The library's own icons: 16 px, 1.5 px stroke, drawn as the shape each tool makes (design.md, "Shapes"). */
+const PATHS: Record<string, string> = {
+  'trend-line': '<path d="M2 13 14 3"/>',
+  segment: '<path d="M4 11 12 5"/><circle cx="3" cy="12" r="1.5"/><circle cx="13" cy="4" r="1.5"/>',
+  'horizontal-line': '<path d="M1 8h14"/>',
+  'horizontal-ray': '<path d="M5 8h10"/><circle cx="3.5" cy="8" r="1.5"/>',
+  'vertical-line': '<path d="M8 1v14"/>',
+  rectangle: '<rect x="2" y="4" width="12" height="8"/>',
+  'parallel-channel': '<path d="M2 10 14 3M2 14 14 7"/>',
+  'fibonacci-retracement': '<path d="M2 3h12M2 7h12M2 10h12M2 13h12"/>',
+  position:
+    '<rect x="3" y="2" width="10" height="7"/><rect x="3" y="9" width="10" height="5" stroke-dasharray="2 2"/>',
+  measure: '<path d="M2 13 14 3" stroke-dasharray="2 2"/><path d="M11 3h3v3"/>',
+  'text-note': '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
+  hide: '<path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/>',
+  trash: '<path d="M3 4h10M6 4V2h4v2M4.5 4l.5 10h6l.5-10"/>',
+  undo: '<path d="M5 3 2 6l3 3"/><path d="M2 6h7a4 4 0 0 1 0 8H6"/>',
+  redo: '<path d="m11 3 3 3-3 3"/><path d="M14 6H7a4 4 0 0 0 0 8h3"/>',
+  magnet: '<path d="M4 2v6a4 4 0 0 0 8 0V2h-3v6a1 1 0 0 1-2 0V2z"/>',
+  lock: '<rect x="3" y="7" width="10" height="7"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',
+  draw: '<path d="m3 13 1-4 7-7 3 3-7 7z"/>',
+};
+
+const SVG_OPEN =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+
+/** The icon's SVG markup. The markup is the library's own constant, never a host's text. */
+export function iconMarkup(name: string): string {
+  const path = PATHS[name];
+  if (!path) throw new Error(`chart-workbench: no icon named "${name}"`);
+  return `${SVG_OPEN}${path}</svg>`;
+}

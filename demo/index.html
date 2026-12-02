@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart workbench demo</title>
+<style>
+  /* The demo page's own frame; the chart's values are in src/tokens.css. */
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, sans-serif;
+         background: light-dark(#f6f6f7, #0b0b0b); color: light-dark(#191919, #efefef); }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; max-width: 72ch; }
+  #chart { max-width: 1200px; border: 1px solid light-dark(#c2c2c2, #474747); }
+</style>
+</head>
+<body>
+  <h1>Chart workbench demo</h1>
+  <p>A made-up stock from <code>demo/sample-host.js</code>. Run <code>npm run demo</code> and open
+     <code>http://127.0.0.1:8766/demo/</code>. Add <code>?bad</code> for a broken input,
+     <code>?empty</code> for a timeframe with no bars, <code>?blind</code> for hidden dates.</p>
+  <div id="chart"></div>
+  <script src="../dist/chart-workbench.js"></script>
+  <script src="sample-host.js"></script>
+  <script>
+    const host = sampleHost();
+    const query = new URLSearchParams(location.search);
+    if (query.has('bad')) host.chart.timeframes[0].bars[3].close = Number.NaN;
+    if (query.has('empty')) host.chart.timeframes[0].bars = [];
+    if (query.has('blind')) {
+      host.timeLabels = 'barNumbers';
+      host.anchorBy = 'position';
+      host.storageKey = 'demo-blind';
+      host.chart.timeframes[0].bars.forEach((bar, index) => { bar.time = index + 1; });
+      host.chart.indicators = [];
+    }
+    window.workbench = ChartWorkbench.create(document.getElementById('chart'), host);
+  </script>
+</body>
+</html>
