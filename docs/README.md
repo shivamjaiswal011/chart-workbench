@@ -17,6 +17,7 @@ A candle chart with drawing tools, timeframe buttons and add-and-remove indicato
 | [Host contract](algorithms/host-contract.md) | Draft for review |
 | [Drawings](algorithms/drawings.md) | Draft for review |
 | [Timeframes](algorithms/timeframes.md) | Draft for review |
+| [Indicators](algorithms/indicators.md) | Draft for review |
 | [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md) | Accepted 2026-12-02 |
 
 ## Increments
@@ -29,7 +30,7 @@ Each is looked at in Chrome on the demo page before the next starts.
 | 3 | Drawing on the chart: tool rail, select, drag, restyle, lock, hide, delete, undo and redo, magnet | Built and reviewed 2026-12-02 (`clean-code-review`, `break-it`, `ui-review`; 84 tests after the fixes). Every tool placed in Chrome; touch not tried (no touch device). Nothing committed |
 | 4 | Timeframe buttons; drawings carry across | Built 2026-12-02. Attacked in Chrome (a switch in the middle of placing and of dragging, twelve fast switches, a reload) and looked at in light and dark; the full `clean-code-review`, `break-it` and `ui-review` write-ups were not done for it |
 | 4a | From the owner's first try (2026-12-02): the tools made to look and be named as TradingView's (measure as a box with price and time, trend line and ray, Fibonacci and position labels, a channel's midline), and a tooltip on every control | Built 2026-12-02 (94 tests); each tool placed and each tooltip case tried in Chrome, light and dark and on a 390 px container |
-| 5 | Indicators menu, legend rows, several panes | To build |
+| 5 | Indicators menu, legend rows, several panes | Built 2026-12-02 (105 tests). Tried in Chrome on the demo page: ticking and unticking with the list staying open, search and its empty result, hide, show and remove from a legend row, the pane order kept, greyed rows with "daily only" on weekly, the zoom kept across a change, the set surviving a reload, a corrupted memory, nine fast ticks, everything removed, and a host with no indicators. The full `clean-code-review`, `break-it` and `ui-review` write-ups were not done for it; light mode and a narrow container not looked at |
 | 6 | Security picker: search, load from the host, loading and error states, drawings per security | To build |
 | 7 | The grid (1, 2, 4 charts, one active) and saved layouts | To build |
 | 8 | wyckoff-screener: vendor the built file, port `tv_chart.py` and its 14 call sites as fixed hosts, and a local data endpoint so the Stocks and Market charts are catalogue hosts | To build |
@@ -55,10 +56,12 @@ None open.
 - **Magnet**: a click within 8 px of a bar's high or low lands on it.
 - **Tool rail**: the vertical strip of tool buttons at the chart's left.
 - **Legend row**: the line at the top of a pane naming an indicator, with its value under the cursor and its hide and remove buttons.
+- **Set** (of indicators): the indicators the reader has on a chart, in the order added, each shown or hidden.
 
 ## Open items index
 - [Drawings](algorithms/drawings.md#open-items)
 - [Timeframes](algorithms/timeframes.md#open-items)
+- [Indicators](algorithms/indicators.md#open-items)
 - [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md#open-items)
 - [Host contract](algorithms/host-contract.md#open-items)
 - [Design system](ui/design.md#open-items)

@@ -1,0 +1,75 @@
+import { startingSet, toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
+import type { ViewMemory } from './chart/view-memory';
+import { createStage, type Stage } from './chart-stage';
+import type { FixedHost, Timeframe } from './host-contract';
+import type { KeyValueStorage } from './page-storage';
+import { element } from './ui/controls';
+import { createIndicatorsMenu, type IndicatorsMenu } from './ui/indicators-menu';
+import { createTimeframeBar, type TimeframeBar } from './ui/timeframe-bar';
+
+/** What a controller is built from. */
+export interface ControllerSetup {
+  root: HTMLElement;
+  host: FixedHost;
+  storage: KeyValueStorage | null;
+  memory: ViewMemory;
+  /** The timeframe the chart opens on. */
+  opensOn: Timeframe;
+}
+
+/**
+ * One chart's view and the controls that change it: which timeframe is shown and which
+ * indicators are on it. Every change redraws the stage, brings the controls in line, and is remembered.
+ */
+export class ChartController {
+  private timeframe: Timeframe;
+  private set: IndicatorSet;
+  private readonly timeframes: TimeframeBar;
+  private readonly menu: IndicatorsMenu;
+  private readonly stage: Stage;
+
+  constructor(private readonly setup: ControllerSetup) {
+    const { host, memory } = setup;
+    this.timeframe = setup.opensOn;
+    this.set = startingSet(host.chart.indicators, memory.read().indicators);
+    this.timeframes = createTimeframeBar(host.chart.timeframes, this.pickTimeframe);
+    this.menu = createIndicatorsMenu(host.chart.indicators, this.toggleIndicator);
+    this.stage = this.createStage();
+    this.apply('fit');
+  }
+
+  destroy = (): void => this.stage.destroy();
+
+  private createStage(): Stage {
+    const { root, host, storage } = this.setup;
+    const leading = element('div', 'cw-leading');
+    leading.append(this.timeframes.element, this.menu.element);
+    const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
+    return createStage({ root, host, input: host.chart, storage, leading, legendActions });
+  }
+
+  private pickTimeframe = (timeframe: Timeframe): void => {
+    this.timeframe = timeframe;
+    this.apply('fit');
+  };
+
+  /** Adds the indicator, or removes it if it is on the chart: the menu's tick and a row's remove. */
+  private toggleIndicator = (id: string): void => {
+    this.set = toggled(this.set, id);
+    this.apply('keep');
+  };
+
+  private flipHidden = (id: string): void => {
+    this.set = withHiddenFlipped(this.set, id);
+    this.apply('keep');
+  };
+
+  /** `fit` for new bars; `keep` leaves the bars on screen where they were (indicators.md, rule 9). */
+  private apply(view: 'fit' | 'keep'): void {
+    const { timeframe, set } = this;
+    this.stage.show({ timeframe, set }, view);
+    this.timeframes.showChosen(timeframe.id);
+    this.menu.show({ set, timeframe });
+    this.setup.memory.write({ timeframe: timeframe.id, indicators: set });
+  }
+}

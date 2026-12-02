@@ -1,10 +1,6 @@
-import {
-  attachLegends,
-  chartContent,
-  engineTheme,
-  shownAtStart,
-  type ChartState,
-} from './chart/chart-view';
+import { attachLegends, chartContent, engineTheme, type ChartState } from './chart/chart-view';
+import { entriesFor, type IndicatorSet } from './chart/indicator-set';
+import type { LegendActions } from './chart/legend-view';
 import { attachDrawingLayer, type DrawingLayer } from './drawing/drawing-layer';
 import { pageDrawingStore } from './drawing/drawing-store';
 import type { ChartEngine } from './engine/chart-engine';
@@ -20,13 +16,15 @@ export interface StageSetup {
   host: FixedHost;
   input: ChartInput;
   storage: KeyValueStorage | null;
-  /** Controls placed first in the top bar (the timeframe buttons). */
+  /** Controls placed first in the top bar (the timeframe buttons, the Indicators button). */
   leading: HTMLElement;
+  /** Where a legend row's hide and remove buttons lead. */
+  legendActions: LegendActions;
 }
 
-/** One chart with its legends and drawing tools; it can be shown on any of the host's timeframes. */
+/** One chart with its legends and drawing tools; it can be shown on any timeframe with any indicators. */
 export interface Stage {
-  show: (timeframe: Timeframe) => void;
+  show: (view: StageView, keep: 'fit' | 'keep') => void;
   destroy: () => void;
 }
 
@@ -66,14 +64,27 @@ function stageParts(setup: StageSetup): StageParts {
   return { setup, colourOf, engine, legendLayer, drawings };
 }
 
-/** Shows the timeframe: its bars and indicators, legends that read them, and the drawings placed on it. */
-function showTimeframe(parts: StageParts, timeframe: Timeframe): void {
+/** What a stage is asked to show: a timeframe and the reader's indicators. */
+export interface StageView {
+  timeframe: Timeframe;
+  set: IndicatorSet;
+}
+
+/** Shows the view: its bars and indicators, legends that read them, and the drawings placed on it. */
+function showView(parts: StageParts, view: StageView, keep: 'fit' | 'keep'): void {
   const { setup, colourOf, engine } = parts;
   const { root, host, input } = setup;
-  const shown = shownAtStart(input.indicators, timeframe);
-  const state: ChartState = { timeframe, shown, timeLabels: host.timeLabels ?? 'dates' };
-  engine.show(chartContent(state, root, colourOf));
-  attachLegends({ layer: parts.legendLayer, engine, state, colourOf });
+  const { timeframe } = view;
+  const entries = entriesFor(view.set, { indicators: input.indicators, timeframe });
+  const state: ChartState = { timeframe, entries, timeLabels: host.timeLabels ?? 'dates' };
+  engine.show(chartContent(state, root, colourOf), keep);
+  attachLegends({
+    layer: parts.legendLayer,
+    engine,
+    state,
+    colourOf,
+    actions: setup.legendActions,
+  });
   const times = timeframe.bars.map((bar) => bar.time);
   const axis = { times, anchorBy: host.anchorBy ?? 'time', timeframe: timeframe.id };
   parts.drawings.showTimeline(axis, timeframe.bars);
@@ -85,5 +96,5 @@ export function createStage(setup: StageSetup): Stage {
     parts.drawings.detach();
     parts.engine.destroy();
   };
-  return { show: (timeframe) => showTimeframe(parts, timeframe), destroy };
+  return { show: (view, keep) => showView(parts, view, keep), destroy };
 }

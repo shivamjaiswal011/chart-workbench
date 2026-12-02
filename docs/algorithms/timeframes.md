@@ -1,6 +1,6 @@
 # Timeframes: switching bars in the chart, and where a drawing sits on each
 
-Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `src/chart-stage.ts`, `src/ui/timeframe-bar.ts`, `src/drawing/anchor-position.ts`): rules 1 to 6. Rule 7's greyed legend row waits for increment 5; until then an indicator with no plots on the chosen timeframe is simply not shown. Its reviews haven't run.
+Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `src/chart-stage.ts`, `src/ui/timeframe-bar.ts`, `src/drawing/anchor-position.ts`): rules 1 to 6. Rule 7 is built with [indicators](indicators.md).
 
 ## Inputs
 - The host's timeframes, in the order to show them: `{ id, label, bars }` (P1: the library builds none of them). Bars are in time order with unique times.

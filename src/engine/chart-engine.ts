@@ -58,8 +58,11 @@ export interface PricePane {
 /** The chart engine as the rest of the library sees it (P2): no vendor type crosses this line. */
 export interface ChartEngine {
   pricePane: PricePane;
-  /** Draws the content, replacing whatever was shown. */
-  show: (content: ChartContent) => void;
+  /**
+   * Draws the content, replacing whatever was shown. `fit` shows every bar; `keep` leaves the
+   * bars on screen where they were, for a change that isn't a new set of bars.
+   */
+  show: (content: ChartContent, view: 'fit' | 'keep') => void;
   /** Calls the listener with the hovered bar, or null when the cursor leaves. */
   onHover: (listener: (hover: Hover | null) => void) => void;
   /** Each pane's top edge in pixels from the chart's top: price, volume, then the content's panes. */

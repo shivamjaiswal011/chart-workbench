@@ -1,21 +1,20 @@
 import type { Time } from '../drawing/model';
 import type { ChartContent, ChartEngine, EngineTheme, Hover } from '../engine/chart-engine';
-import type { Bar, Indicator, Plot, Timeframe } from '../host-contract';
+import type { Bar, Plot, Timeframe } from '../host-contract';
 import { numberToken, textToken, withOpacity, type ColourOf } from '../theme';
-import { indicatorRow, priceHeadline, volumeRow, type LegendRow } from './legend-model';
-import { createLegendView, type LegendView } from './legend-view';
-import { onBarsOnly } from './on-bars-only';
+import type { IndicatorEntry } from './indicator-set';
+import { greyedRow, indicatorRow, priceHeadline, volumeRow, type LegendRow } from './legend-model';
+import {
+  createLegendView,
+  type LegendActions,
+  type LegendLook,
+  type LegendView,
+} from './legend-view';
 
-/** An indicator with the plots it draws on the shown timeframe, colours resolved. */
-export interface ShownIndicator {
-  indicator: Indicator;
-  plots: Plot[];
-}
-
-/** What one chart shows: a timeframe's bars and the indicators on it. */
+/** What one chart shows: a timeframe's bars and the reader's indicators as they stand on it. */
 export interface ChartState {
   timeframe: Timeframe;
-  shown: ShownIndicator[];
+  entries: IndicatorEntry[];
   timeLabels: 'dates' | 'barNumbers';
 }
 
@@ -54,18 +53,10 @@ function withResolvedColours(plot: Plot, colourOf: ColourOf): Plot {
   return { ...plot, points };
 }
 
-/** The indicators marked to show at start that have plots on the timeframe, kept to its bars. */
-export function shownAtStart(indicators: Indicator[], timeframe: Timeframe): ShownIndicator[] {
-  const barTimes = new Set(timeframe.bars.map((bar) => bar.time));
-  return indicators
-    .filter((indicator) => indicator.shownAtStart && indicator.plots[timeframe.id]?.length)
-    .map((indicator) => {
-      const plots = indicator.plots[timeframe.id] ?? [];
-      return { indicator, plots: plots.map((plot) => onBarsOnly(plot, barTimes)) };
-    });
-}
-
-const onPrice = (shown: ShownIndicator) => shown.indicator.placement === 'price';
+const isShown = (entry: IndicatorEntry) => entry.state === 'shown';
+const isOnPrice = (entry: IndicatorEntry) => entry.indicator.placement === 'price';
+/** An indicator with a pane of its own right now: placed in one, shown, with plots here. */
+const hasPane = (entry: IndicatorEntry) => isShown(entry) && !isOnPrice(entry);
 
 export function chartContent(
   state: ChartState,
@@ -73,25 +64,50 @@ export function chartContent(
   colourOf: ColourOf,
 ): ChartContent {
   const resolved = (plots: Plot[]) => plots.map((plot) => withResolvedColours(plot, colourOf));
-  const paneHeight = numberToken(root, 'pane-height');
+  const shown = state.entries.filter(isShown);
+  const height = numberToken(root, 'pane-height');
   return {
     bars: state.timeframe.bars,
     priceHeight: numberToken(root, 'price-pane-height'),
     volumeHeight: numberToken(root, 'volume-pane-height'),
-    pricePlots: state.shown.filter(onPrice).flatMap((shown) => resolved(shown.plots)),
-    panes: state.shown
-      .filter((shown) => !onPrice(shown))
-      .map((shown) => ({ height: paneHeight, plots: resolved(shown.plots) })),
+    pricePlots: shown.filter(isOnPrice).flatMap((entry) => resolved(entry.plots)),
+    panes: shown.filter(hasPane).map((entry) => ({ height, plots: resolved(entry.plots) })),
   };
 }
 
-/** Each pane's legend rows for the bar being read: price, volume, then one pane per indicator. */
-export function legendRows(state: ChartState, bar: Bar, cursorPrice: number | null): LegendRow[][] {
-  const rowOf = (shown: ShownIndicator) => indicatorRow(shown.indicator, shown.plots, bar.time);
-  const headline = priceHeadline({ bar, cursorPrice, timeLabels: state.timeLabels });
-  const priceRows = [headline, ...state.shown.filter(onPrice).map(rowOf)];
-  const paneRows = state.shown.filter((shown) => !onPrice(shown)).map((shown) => [rowOf(shown)]);
-  return [priceRows, [volumeRow(bar)], ...paneRows];
+/** A legend row with the indicator it belongs to, so the row can carry its hide and remove buttons. */
+export interface LegendEntry {
+  row: LegendRow;
+  /** The indicator the row's buttons act on; absent for the bar's line and for volume. */
+  indicatorId?: string;
+  state?: IndicatorEntry['state'];
+}
+
+/** An indicator's row: its values at the bar when shown; greyed, with its reason, when not. */
+function entryRow(entry: IndicatorEntry, time: Time): LegendEntry {
+  const { indicator, state } = entry;
+  const row =
+    state === 'shown'
+      ? indicatorRow(indicator, entry.plots, time)
+      : greyedRow(indicator.name, entry.reason);
+  return { row, indicatorId: indicator.id, state };
+}
+
+/** Each pane's legend for the bar being read: price, volume, then one pane per shown pane indicator. */
+export function legendRows(
+  state: ChartState,
+  bar: Bar,
+  cursorPrice: number | null,
+): LegendEntry[][] {
+  const headline = { row: priceHeadline({ bar, cursorPrice, timeLabels: state.timeLabels }) };
+  const rowOf = (entry: IndicatorEntry) => entryRow(entry, bar.time);
+  // The price pane also lists the pane indicators that have no pane right now (indicators.md, rule 7).
+  const listedOnPrice = [
+    ...state.entries.filter(isOnPrice),
+    ...state.entries.filter((entry) => !isOnPrice(entry) && !hasPane(entry)),
+  ];
+  const paneRows = state.entries.filter(hasPane).map((entry) => [rowOf(entry)]);
+  return [[headline, ...listedOnPrice.map(rowOf)], [{ row: volumeRow(bar) }], ...paneRows];
 }
 
 /** What the legends need: where they sit, the engine they follow, and what they read. */
@@ -100,10 +116,11 @@ export interface LegendSetup {
   engine: ChartEngine;
   state: ChartState;
   colourOf: ColourOf;
+  actions: LegendActions;
 }
 
 /** The legends laid over a chart's panes, following the hovered bar; the latest bar when none is. */
-export function attachLegends({ layer, engine, state, colourOf }: LegendSetup): void {
+export function attachLegends({ layer, engine, state, colourOf, actions }: LegendSetup): void {
   const barAt = new Map<Time, Bar>(state.timeframe.bars.map((bar) => [bar.time, bar]));
   const latest = state.timeframe.bars.at(-1);
   let views: LegendView[] = [];
@@ -111,7 +128,8 @@ export function attachLegends({ layer, engine, state, colourOf }: LegendSetup): 
     const bar = (hover && barAt.get(hover.time)) ?? latest;
     if (!bar) return;
     const rows = legendRows(state, bar, hover?.cursorPrice ?? null);
-    if (views.length !== rows.length) views = replaceViews(layer, rows.length, colourOf);
+    if (views.length !== rows.length)
+      views = replaceViews(layer, rows.length, { colourOf, actions });
     const tops = engine.paneTops();
     views.forEach((view, pane) => placeAndRender(view, tops[pane] ?? 0, rows[pane] ?? []));
   };
@@ -121,13 +139,13 @@ export function attachLegends({ layer, engine, state, colourOf }: LegendSetup): 
 
 const LEGEND_INSET = 4;
 
-function replaceViews(layer: HTMLElement, count: number, colourOf: ColourOf): LegendView[] {
-  const views = Array.from({ length: count }, () => createLegendView(colourOf));
+function replaceViews(layer: HTMLElement, count: number, look: LegendLook): LegendView[] {
+  const views = Array.from({ length: count }, () => createLegendView(look));
   layer.replaceChildren(...views.map((view) => view.element));
   return views;
 }
 
-function placeAndRender(view: LegendView, paneTop: number, rows: LegendRow[]): void {
+function placeAndRender(view: LegendView, paneTop: number, rows: LegendEntry[]): void {
   view.element.style.top = `${paneTop + LEGEND_INSET}px`;
   view.render(rows);
 }

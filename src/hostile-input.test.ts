@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { onBarsOnly } from './chart/on-bars-only';
-import { shownAtStart } from './chart/chart-view';
-import type { Bar, ChartInput, Indicator } from './host-contract';
+import type { Bar, ChartInput } from './host-contract';
 import { assertChartInput, ChartInputError } from './validate-chart-input';
 
 const bar = (time: string): Bar => ({ time, open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 });
@@ -48,20 +47,6 @@ describe('a hostile chart input is refused by name, never by a crash', () => {
       plots: { D: [{ kind: 'area' }] },
     };
     expect(() => assertChartInput(inputOf({ indicators: [indicator] }))).toThrow(ChartInputError);
-  });
-});
-
-describe('edges that must not crash', () => {
-  it('shows no indicators for a timeframe none has plots for', () => {
-    const indicator: Indicator = {
-      id: 'x',
-      name: 'X',
-      family: 'F',
-      placement: 'pane',
-      shownAtStart: true,
-      plots: {},
-    };
-    expect(shownAtStart([indicator], { id: 'W', label: 'Weekly', bars: [] })).toEqual([]);
   });
 });
 

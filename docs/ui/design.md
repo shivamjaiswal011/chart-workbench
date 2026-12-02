@@ -49,7 +49,7 @@ One strategy: borders. A menu and the drawing bar are `--cw-canvas` with a `--cw
 |---|---|---|
 | Bar button (timeframe, Indicators, undo, redo, magnet) | `--cw-control-height`, ink, line-strong, action | Hover, focus-visible, pressed, chosen, disabled |
 | Rail button (a tool) | `--cw-rail-width`, ink, action, action-subtle | Hover, focus-visible, armed, disabled (hidden drawings) |
-| Legend row | ink, ink-muted, the plot's colour | Shown, hidden (greyed, eye crossed), unavailable (greyed, with the reason), hovered (its buttons appear; always shown on touch) |
+| Legend row | ink, ink-muted, the plot's colour | Shown, hidden (greyed, its eye pressed), unavailable (greyed, with the reason, no eye). Its buttons are always visible ([indicators](../algorithms/indicators.md), rule 8) |
 | Indicators menu | canvas, line-strong | Empty search ("No indicator named …"), a family with none added, an unavailable row |
 | Drawing bar | canvas, line-strong, the series tokens | Locked (move and delete disabled, restyle allowed) |
 | Security button and its search list | ink, ink-muted, action-subtle (the highlighted row) | Empty result, one security (doesn't open), loading |

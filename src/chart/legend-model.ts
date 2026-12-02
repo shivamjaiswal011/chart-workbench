@@ -64,6 +64,11 @@ function valueParts(plot: Plot, time: Time): LegendPart[] {
     : [part(value, 'value', colour)];
 }
 
+/** An indicator that isn't drawn right now: its name and, where it has one, the reason. */
+export function greyedRow(name: string, reason: string): LegendRow {
+  return reason ? [part(name, 'muted'), part(reason, 'muted')] : [part(name, 'muted')];
+}
+
 /** An indicator's name, then each of its plots' values and dots at the time. */
 export function indicatorRow(indicator: Indicator, plots: Plot[], time: Time): LegendRow {
   return [part(indicator.name, 'label'), ...plots.flatMap((plot) => valueParts(plot, time))];

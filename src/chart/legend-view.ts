@@ -1,39 +1,69 @@
-import type { LegendPart, LegendRow } from './legend-model';
 import type { ColourOf } from '../theme';
+import { button, element } from '../ui/controls';
+import type { LegendEntry } from './chart-view';
+import type { LegendPart } from './legend-model';
+
+/** What a legend row's buttons ask for. */
+export interface LegendActions {
+  toggleHidden: (indicatorId: string) => void;
+  remove: (indicatorId: string) => void;
+}
+
+/** What legends are drawn with: the colours for their dots and where their buttons lead. */
+export interface LegendLook {
+  colourOf: ColourOf;
+  actions: LegendActions;
+}
 
 const WEIGHT_CLASS = { value: 'cw-legend-value', label: '', muted: 'cw-legend-muted' } as const;
 
 function partElements(part: LegendPart, colourOf: ColourOf): HTMLElement[] {
-  const text = document.createElement('span');
-  text.className = `cw-legend-text ${WEIGHT_CLASS[part.weight]}`.trim();
+  const text = element('span', `cw-legend-text ${WEIGHT_CLASS[part.weight]}`.trim());
   // textContent, never innerHTML: the words are the host's and may hold anything.
   text.textContent = part.text;
   if (!part.dotColour) return [text];
-  const dot = document.createElement('span');
-  dot.className = 'cw-dot';
+  const dot = element('span', 'cw-dot');
   dot.style.background = colourOf(part.dotColour);
   return [dot, text];
 }
 
-function rowElement(row: LegendRow, colourOf: ColourOf): HTMLElement {
-  const element = document.createElement('div');
-  element.className = 'cw-legend-row';
-  element.title = row.map((part) => part.text).join(' ');
-  element.append(...row.flatMap((part) => partElements(part, colourOf)));
-  return element;
+/** Hide or show (where there is something to hide), then remove (indicators.md, rule 8). */
+function rowButtons(
+  entry: LegendEntry,
+  indicatorId: string,
+  actions: LegendActions,
+): HTMLElement[] {
+  const remove = button({ className: 'cw-legend-button', label: 'Remove', icon: 'close' }, () =>
+    actions.remove(indicatorId),
+  );
+  if (entry.state === 'unavailable') return [remove];
+  const isHidden = entry.state === 'hidden';
+  const eye = {
+    className: 'cw-legend-button',
+    label: isHidden ? 'Show' : 'Hide',
+    icon: isHidden ? 'hidden' : 'hide',
+  };
+  return [button(eye, () => actions.toggleHidden(indicatorId)), remove];
+}
+
+function rowElement(entry: LegendEntry, look: LegendLook): HTMLElement {
+  const row = element('div', 'cw-legend-row');
+  row.title = entry.row.map((part) => part.text).join(' ');
+  row.append(...entry.row.flatMap((part) => partElements(part, look.colourOf)));
+  if (entry.indicatorId) row.append(...rowButtons(entry, entry.indicatorId, look.actions));
+  return row;
 }
 
 /** One pane's legend: an element laid over the pane's top left, redrawn on every hover. */
 export interface LegendView {
   element: HTMLElement;
-  render: (rows: LegendRow[]) => void;
+  render: (entries: LegendEntry[]) => void;
 }
 
-export function createLegendView(colourOf: ColourOf): LegendView {
-  const element = document.createElement('div');
-  element.className = 'cw-legend';
-  const render = (rows: LegendRow[]) => {
-    element.replaceChildren(...rows.map((row) => rowElement(row, colourOf)));
+export function createLegendView(look: LegendLook): LegendView {
+  const legend = element('div', 'cw-legend');
+  const render = (entries: LegendEntry[]) => {
+    legend.replaceChildren(...entries.map((entry) => rowElement(entry, look)));
   };
-  return { element, render };
+  return { element: legend, render };
 }

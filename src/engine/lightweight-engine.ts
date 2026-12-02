@@ -259,10 +259,13 @@ class LightweightEngine implements ChartEngine {
   }
 
   // Arrow properties: a host of this object passes these on as bare functions.
-  show = (content: ChartContent): void => {
+  show = (content: ChartContent, view: 'fit' | 'keep'): void => {
+    const timeScale = this.showing?.drawn.chart.timeScale();
+    const range = view === 'keep' ? (timeScale?.getVisibleLogicalRange() ?? null) : null;
     this.clear();
     const hooks = { overlay: this.overlay, notify: (hover: Hover | null) => this.listener(hover) };
     this.showing = showWithHover(this.setup, content, hooks);
+    if (range) this.showing.drawn.chart.timeScale().setVisibleLogicalRange(range);
   };
 
   onHover = (listener: (hover: Hover | null) => void): void => {

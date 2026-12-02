@@ -399,3 +399,111 @@
 .cw-tooltip-hint {
   color: var(--cw-ink-muted);
 }
+
+/* --- the controls that lead the top bar: timeframes, then Indicators --- */
+.cw-leading {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cw-space) * 2);
+}
+
+.cw-menu-holder[hidden] {
+  display: none;
+}
+
+/* --- the Indicators list (a popover, placed under its button by the script) --- */
+.cw-menu {
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: var(--cw-menu-width);
+  max-width: calc(100vw - var(--cw-space) * 2);
+  max-height: var(--cw-menu-height);
+  overflow-y: auto;
+  padding: calc(var(--cw-space) * 2);
+  background: var(--cw-canvas);
+  color: var(--cw-ink);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  font: var(--cw-text) / 1.3 var(--cw-font);
+}
+
+.cw-menu-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--cw-control-height);
+  padding: 0 calc(var(--cw-space) * 2);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  background: var(--cw-canvas);
+  color: var(--cw-ink);
+  font: inherit;
+}
+
+.cw-menu-search:focus-visible {
+  outline: var(--cw-focus-ring) solid var(--cw-action);
+}
+
+.cw-menu-family {
+  margin-top: calc(var(--cw-space) * 3);
+  color: var(--cw-ink-muted);
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-menu-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cw-space) * 2);
+  min-height: var(--cw-control-height);
+  cursor: pointer;
+}
+
+.cw-menu-row input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--cw-action);
+}
+
+.cw-menu-reason,
+.cw-menu-empty {
+  color: var(--cw-ink-muted);
+}
+
+.cw-menu-empty {
+  margin-top: calc(var(--cw-space) * 3);
+}
+
+/* --- a legend row's hide and remove buttons: always there, so touch reaches them --- */
+.cw-legend-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--cw-legend-button-size);
+  height: var(--cw-legend-button-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--cw-radius);
+  background: none;
+  color: var(--cw-ink-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cw-legend-button svg {
+  width: calc(var(--cw-legend-button-size) - var(--cw-space));
+  height: calc(var(--cw-legend-button-size) - var(--cw-space));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cw-legend-button:hover {
+    color: var(--cw-ink);
+    background: var(--cw-chrome);
+  }
+}
+
+@media (pointer: coarse) {
+  .chart-workbench {
+    --cw-legend-button-size: 28px;
+  }
+}

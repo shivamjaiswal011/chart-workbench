@@ -1,11 +1,11 @@
-import { chosenTimeframe, timeframeMemory } from './chart/timeframe-choice';
-import { createStage } from './chart-stage';
+import { chosenTimeframe } from './chart/timeframe-choice';
+import { viewMemory } from './chart/view-memory';
+import { ChartController } from './chart-controller';
 import type { ChartInput, FixedHost, Timeframe } from './host-contract';
 import { pageStorage } from './page-storage';
 import styles from './styles.css';
 import tokens from './tokens.css';
 import { element } from './ui/controls';
-import { createTimeframeBar } from './ui/timeframe-bar';
 import { attachTooltips } from './ui/tooltip';
 import { assertChartInput } from './validate-chart-input';
 
@@ -60,28 +60,6 @@ function noBarsMessage(timeframes: Timeframe[]): string {
     : 'No bars on any timeframe.';
 }
 
-/** The chart on the remembered timeframe, with buttons that switch it and remember the choice. */
-function drawChart(root: HTMLElement, host: FixedHost, opensOn: Timeframe): () => void {
-  const storage = pageStorage();
-  const memory = timeframeMemory(storage, host.storageKey);
-  const pick = (timeframe: Timeframe) => {
-    stage.show(timeframe);
-    timeframes.showChosen(timeframe.id);
-    memory.write(timeframe.id);
-  };
-  const timeframes = createTimeframeBar(host.chart.timeframes, pick);
-  const stage = createStage({
-    root,
-    host,
-    input: host.chart,
-    storage,
-    leading: timeframes.element,
-  });
-  stage.show(opensOn);
-  timeframes.showChosen(opensOn.id);
-  return stage.destroy;
-}
-
 /** Adds the controls' tooltips; the returned function takes them off, then runs `destroy`. */
 function withTooltips(root: HTMLElement, destroy: () => void): () => void {
   const listening = new AbortController();
@@ -100,10 +78,12 @@ export function create(container: HTMLElement, host: FixedHost): Workbench {
   ensureStyles();
   const root = workbenchRoot(container);
   const input = checkedInput(root, host);
-  const remembered = timeframeMemory(pageStorage(), host.storageKey).read();
-  const opensOn = chosenTimeframe(input.timeframes, remembered);
+  const storage = pageStorage();
+  const memory = viewMemory(storage, host.storageKey);
+  const opensOn = chosenTimeframe(input.timeframes, memory.read().timeframe);
   if (!opensOn) showMessage(root, noBarsMessage(input.timeframes));
-  const destroyChart = opensOn ? withTooltips(root, drawChart(root, host, opensOn)) : () => {};
+  const chart = opensOn && new ChartController({ root, host, storage, memory, opensOn });
+  const destroyChart = chart ? withTooltips(root, chart.destroy) : () => {};
   return {
     destroy: () => {
       destroyChart();

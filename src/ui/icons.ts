@@ -15,6 +15,10 @@ const PATHS: Record<string, string> = {
     '<rect x="2" y="3" width="12" height="10" stroke-dasharray="2 2"/><path d="M8 11V5M6 7l2-2 2 2"/>',
   'text-note': '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
   hide: '<path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/>',
+  hidden:
+    '<path d="M2 2l12 12M6.5 6.6A2 2 0 0 0 9.4 9.5M4.2 4.4C2.2 5.7 1 8 1 8s3 5 7 5c1.2 0 2.3-.4 3.3-1M7 3.1c.3 0 .7-.1 1-.1 4 0 7 5 7 5s-.6 1-1.700 2.200"/>',
+  close: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  indicators: '<path d="M2 12c2-6 4-6 6 0s4 6 6-8"/>',
   trash: '<path d="M3 4h10M6 4V2h4v2M4.5 4l.5 10h6l.5-10"/>',
   undo: '<path d="M5 3 2 6l3 3"/><path d="M2 6h7a4 4 0 0 1 0 8H6"/>',
   redo: '<path d="m11 3 3 3-3 3"/><path d="M14 6H7a4 4 0 0 0 0 8h3"/>',

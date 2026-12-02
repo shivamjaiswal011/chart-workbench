@@ -122,13 +122,17 @@ function sampleHost() {
   const bars = dailyBars();
   const weekly = groupedBars(bars, weekOf);
   const monthly = groupedBars(bars, monthOf);
-  const indicator = (id, name, family, placement, plots) => ({ id, name, family, placement, shownAtStart: true, plots: { D: plots } });
+  const dailyOnly = { W: 'daily only', M: 'daily only' };
+  const indicator = (id, name, family, placement, plots) => ({ id, name, family, placement, shownAtStart: true, plots: { D: plots }, unavailable: dailyOnly });
   const average = [{ kind: 'line', name: '', colour: 'series-violet', points: movingAverage(bars, 50) }];
   const cutoff = [{ kind: 'arrows', marks: [{ time: bars[260].time, side: 'above', text: 'Cutoff' }] }];
   // As in the first host: only ownership has a weekly and a monthly reading.
   const ownership = indicator('ownership', 'FII and DII', 'Ownership', 'pane', ownershipPlots(bars));
   ownership.plots.W = ownershipPlots(weekly);
   ownership.plots.M = ownershipPlots(monthly);
+  ownership.shownAtStart = false;
+  const shortAverage = indicator('average20', '20-session average', 'On the price', 'price', [{ kind: 'line', name: '', colour: 'series-orange', points: movingAverage(bars, 20) }]);
+  shortAverage.shownAtStart = false;
   return {
     storageKey: 'demo',
     chart: {
@@ -139,6 +143,7 @@ function sampleHost() {
       ],
       indicators: [
         indicator('average', '50-session average', 'On the price', 'price', average),
+        shortAverage,
         indicator('reversals', 'Reversal days', 'On the price', 'price', reversalPlots(bars)),
         indicator('cutoff', 'Drill cutoff', 'On the price', 'price', cutoff),
         indicator('delivery', 'Delivery against its year', 'Delivery', 'pane', deliveryPlots(bars)),
