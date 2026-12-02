@@ -1,4 +1,4 @@
-import { startingSet, toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
+import { toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
 import type { ViewMemory } from './chart/view-memory';
 import { createStage, type Stage } from './chart-stage';
 import type { FixedHost, Timeframe } from './host-contract';
@@ -15,6 +15,12 @@ export interface ControllerSetup {
   memory: ViewMemory;
   /** The timeframe the chart opens on. */
   opensOn: Timeframe;
+  /** The indicators the chart opens with. */
+  set: IndicatorSet;
+  /** A control placed before the timeframes (a catalogue host's security button). */
+  lead?: HTMLElement;
+  /** Where the drawings are kept, when not under the host's own key (one list per security). */
+  drawingsKey?: string;
 }
 
 /**
@@ -29,9 +35,9 @@ export class ChartController {
   private readonly stage: Stage;
 
   constructor(private readonly setup: ControllerSetup) {
-    const { host, memory } = setup;
+    const { host } = setup;
     this.timeframe = setup.opensOn;
-    this.set = startingSet(host.chart.indicators, memory.read().indicators);
+    this.set = setup.set;
     this.timeframes = createTimeframeBar(host.chart.timeframes, this.pickTimeframe);
     this.menu = createIndicatorsMenu(host.chart.indicators, this.toggleIndicator);
     this.stage = this.createStage();
@@ -43,9 +49,12 @@ export class ChartController {
   private createStage(): Stage {
     const { root, host, storage } = this.setup;
     const leading = element('div', 'cw-leading');
-    leading.append(this.timeframes.element, this.menu.element);
+    const lead = this.setup.lead ? [this.setup.lead] : [];
+    leading.append(...lead, this.timeframes.element, this.menu.element);
     const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
-    return createStage({ root, host, input: host.chart, storage, leading, legendActions });
+    const drawingsKey = this.setup.drawingsKey ?? host.storageKey;
+    const input = host.chart;
+    return createStage({ root, host, input, storage, leading, legendActions, drawingsKey });
   }
 
   private pickTimeframe = (timeframe: Timeframe): void => {

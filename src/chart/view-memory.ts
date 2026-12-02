@@ -4,18 +4,21 @@ import type { IndicatorSet } from './indicator-set';
 const STORAGE_PREFIX = 'chart-workbench:view:';
 const STORED_VERSION = 1;
 
-/** What is remembered of a chart between visits (P6): its timeframe and its indicators. */
+/** What is remembered of a chart between visits (P6): its security, timeframe and indicators. */
 export interface RememberedView {
+  /** The security last shown, for a catalogue host. */
+  security: string | null;
   timeframe: string | null;
   indicators: IndicatorSet | null;
 }
 
-const NOTHING: RememberedView = { timeframe: null, indicators: null };
+const NOTHING: RememberedView = { security: null, timeframe: null, indicators: null };
 
 /** Where a chart's view is kept between visits. */
 export interface ViewMemory {
   read: () => RememberedView;
-  write: (view: { timeframe: string; indicators: IndicatorSet }) => void;
+  /** Changes the fields given and keeps the rest as remembered. */
+  write: (change: Partial<RememberedView>) => void;
 }
 
 function isIndicatorSet(value: unknown): value is IndicatorSet {
@@ -26,17 +29,19 @@ function isIndicatorSet(value: unknown): value is IndicatorSet {
   return Array.isArray(value) && value.every(isChoice);
 }
 
+const textOrNull = (value: unknown) => (typeof value === 'string' ? value : null);
+
 function storedView(stored: string | null): RememberedView {
   if (stored === null) return NOTHING;
   try {
-    const parsed = JSON.parse(stored) as {
-      version?: number;
-      timeframe?: unknown;
-      indicators?: unknown;
-    };
+    const parsed = JSON.parse(stored) as Record<string, unknown> | null;
     if (parsed?.version !== STORED_VERSION) return NOTHING;
-    const timeframe = typeof parsed.timeframe === 'string' ? parsed.timeframe : null;
-    return { timeframe, indicators: isIndicatorSet(parsed.indicators) ? parsed.indicators : null };
+    const indicators = isIndicatorSet(parsed.indicators) ? parsed.indicators : null;
+    return {
+      security: textOrNull(parsed.security),
+      timeframe: textOrNull(parsed.timeframe),
+      indicators,
+    };
   } catch {
     // Unreadable is the same as nothing remembered: the chart opens as the host set it.
     return NOTHING;
@@ -50,12 +55,16 @@ export function viewMemory(
 ): ViewMemory {
   if (!storage || !hostKey) return { read: () => NOTHING, write: () => {} };
   const storageKey = STORAGE_PREFIX + hostKey;
-  const write: ViewMemory['write'] = (view) => {
+  const read = () => storedView(storage.getItem(storageKey));
+  const write: ViewMemory['write'] = (change) => {
     try {
-      storage.setItem(storageKey, JSON.stringify({ version: STORED_VERSION, ...view }));
+      storage.setItem(
+        storageKey,
+        JSON.stringify({ version: STORED_VERSION, ...read(), ...change }),
+      );
     } catch (error) {
       console.warn(`chart-workbench: the view under "${storageKey}" was not saved`, error);
     }
   };
-  return { read: () => storedView(storage.getItem(storageKey)), write };
+  return { read, write };
 }

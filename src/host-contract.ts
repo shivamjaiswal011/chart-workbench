@@ -119,3 +119,27 @@ export interface FixedHost {
   timeLabels?: 'dates' | 'barNumbers';
   storageKey?: string;
 }
+
+/** One thing a chart can show, as the host lists it: a stock, an index. */
+export interface Security {
+  id: string;
+  /** What the reader types and sees: "RELIANCE". */
+  name: string;
+  /** Optional words beside the name: "Reliance Industries · Oil and gas". */
+  detail?: string;
+}
+
+/** A host that lists securities and loads each on request (securities-grid-and-layouts.md). */
+export interface CatalogueHost {
+  securities: Security[];
+  /** That security's chart input, or a rejection whose message the reader is shown. */
+  load: (securityId: string) => Promise<ChartInput>;
+  /** The security shown when nothing is remembered. */
+  startWith: string;
+  anchorBy?: 'time' | 'position';
+  timeLabels?: 'dates' | 'barNumbers';
+  storageKey?: string;
+}
+
+/** What a workbench is created with: one chart, or a catalogue of securities. */
+export type Host = FixedHost | CatalogueHost;

@@ -150,20 +150,35 @@ describe("a chart's remembered view", () => {
     const storage = memoryStorage();
     const view = { timeframe: 'W', indicators: [{ id: 'ownership', hidden: true }] };
     viewMemory(storage, 'nifty50').write(view);
-    expect(viewMemory(storage, 'nifty50').read()).toEqual(view);
-    expect(viewMemory(storage, 'reliance').read()).toEqual({ timeframe: null, indicators: null });
+    expect(viewMemory(storage, 'nifty50').read()).toEqual({ security: null, ...view });
+    expect(viewMemory(storage, 'reliance').read()).toEqual({
+      security: null,
+      timeframe: null,
+      indicators: null,
+    });
   });
 
   it('reads a view stored before indicators were kept as a timeframe alone', () => {
     const storage = memoryStorage(new Map([[KEY, JSON.stringify({ version: 1, timeframe: 'M' })]]));
-    expect(viewMemory(storage, 'nifty50').read()).toEqual({ timeframe: 'M', indicators: null });
+    expect(viewMemory(storage, 'nifty50').read()).toEqual({
+      security: null,
+      timeframe: 'M',
+      indicators: null,
+    });
+  });
+
+  it('changes only the fields it is given', () => {
+    const memory = viewMemory(memoryStorage(), 'nifty50');
+    memory.write({ timeframe: 'W', indicators: [] });
+    memory.write({ security: 'TCS' });
+    expect(memory.read()).toEqual({ security: 'TCS', timeframe: 'W', indicators: [] });
   });
 
   it('reads a malformed set, a wrong version or broken text as nothing remembered', () => {
     const cases = ['{not json', 'null', JSON.stringify({ version: 2, timeframe: 'W' })];
     for (const stored of cases) {
       const read = viewMemory(memoryStorage(new Map([[KEY, stored]])), 'nifty50').read();
-      expect(read).toEqual({ timeframe: null, indicators: null });
+      expect(read).toEqual({ security: null, timeframe: null, indicators: null });
     }
     const oddSet = JSON.stringify({ version: 1, timeframe: 'W', indicators: [{ id: 7 }] });
     expect(

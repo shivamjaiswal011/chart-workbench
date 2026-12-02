@@ -1,6 +1,6 @@
 # Securities, the grid and saved layouts
 
-Status: accepted with [ADR-0002](../decisions/0002-securities-grid-and-saved-layouts.md) and its screen (owner, 2026-12-02). To build in increments 6 and 7.
+Status: accepted with [ADR-0002](../decisions/0002-securities-grid-and-saved-layouts.md) and its screen (owner, 2026-12-02). Rules 1 to 6 built 2026-12-02 (`src/security-cell.ts`, `src/securities/`, `src/ui/security-picker.ts`); the grid and saved layouts are increment 7.
 
 ## Inputs
 From a catalogue host ([host contract](host-contract.md)):
@@ -13,7 +13,7 @@ From a catalogue host ([host contract](host-contract.md)):
 
 **Picking a security**
 1. The top bar's first button shows the active chart's security name. It opens a search field over the list; typing filters to the securities whose name or detail contains the text, names that start with it first, at most 50 shown. Enter takes the first; arrow keys move.
-2. A pick calls `load`. Until it answers the cell keeps its old chart, dimmed, with "Loading RELIANCE…". On an answer the cell shows the new security on the cell's current timeframe (the first one if the new security lacks it), with the cell's indicators that the new security also has.
+2. A pick calls `load`. Until it answers the cell keeps its old chart, dimmed, with "Loading RELIANCE…"; the first load, with no chart yet, shows the same words over room the height of the price pane, so the page doesn't jump when the chart lands. On an answer the cell shows the new security on the cell's current timeframe (the first one if the new security lacks it), with the cell's indicators that the new security also has. The reader's set is kept whole across securities: an indicator the new security lacks is skipped there and back on the next security that has it.
 3. A rejection shows in the cell: "Couldn't load RELIANCE: <the message>. [Try again]", and the cell's old chart is gone (it is no longer what the button names).
 4. An answer for a security the cell has since left is dropped.
 5. Loaded inputs are kept for the life of the page, at most 8, the least recently shown dropped first; picking a kept one doesn't call `load`.
@@ -31,12 +31,14 @@ From a catalogue host ([host contract](host-contract.md)):
 13. A layout is a name with the grid and, per cell, its security, timeframe and shown indicators. It holds no drawings and no zoom.
 14. The layouts button shows the current layout's name, or "Unsaved". Its menu: each saved layout (a click switches to it), "Save" (overwrites the current one; disabled when unsaved or unchanged), "Save as…" (asks a name; an existing name asks "Replace <name>?" in place), and a delete button per row that asks in place.
 15. Switching loads each cell's security by rules 2 to 5. A security the host no longer lists leaves its cell saying so, with the picker open.
-16. Layouts and the last-shown state (so a reload returns to the same charts) are stored under `chart-workbench:layouts:<storageKey>`, with a version; an unreadable store is ignored and left in place, as drawings are.
+16. The security last shown is remembered with the timeframe and the indicators under `chart-workbench:view:<storageKey>`, and reopened if the host still lists it. Layouts and the last-shown state (so a reload returns to the same charts) are stored under `chart-workbench:layouts:<storageKey>`, with a version; an unreadable store is ignored and left in place, as drawings are.
 17. Names are trimmed, 1 to 40 characters, unique without regard to case.
 
 ## Edge cases
 - One security in the list: the button shows its name and doesn't open.
 - An empty search result: "No security matches '<text>'."
+- A loaded input that can't be drawn (a bar out of order) is shown as a failed load naming the field, with Try again.
+- A security with no bars on any timeframe: "No bars for <name>." under the picker.
 - `load` never answers: the cell stays loading; picking again (the same or another security) starts over, and rule 4 drops the old answer if it ever comes.
 - The same security in two cells on different timeframes: one drawing list, each cell placing it by its own timeframe.
 - A fixed host: none of this exists; the top bar is as accepted on 2026-12-02.

@@ -16,16 +16,18 @@
 </head>
 <body>
   <h1>Chart workbench demo</h1>
-  <p>A made-up stock from <code>demo/sample-host.js</code>. Run <code>npm run demo</code> and open
-     <code>http://127.0.0.1:8766/demo/</code>. Add <code>?bad</code> for a broken input,
+  <p>Made-up stocks from <code>demo/sample-host.js</code>, picked from the first button (SLOWCO is slow, BROKEN fails once). Run <code>npm run demo</code> and open
+     <code>http://127.0.0.1:8766/demo/</code>. Add <code>?fixed</code> for one chart with no picker, <code>?bad</code> for a broken input,
      <code>?empty</code> for a timeframe with no bars, <code>?blind</code> for hidden dates.</p>
   <div id="chart"></div>
   <script src="../dist/chart-workbench.js"></script>
   <script src="sample-host.js"></script>
   <script>
-    const host = sampleHost();
     const query = new URLSearchParams(location.search);
-    const daily = host.chart.timeframes[0];
+    // One chart with a fixed input for ?fixed and the cases built on it; otherwise the catalogue.
+    const wantsFixed = ['fixed', 'bad', 'empty', 'blind'].some((name) => query.has(name));
+    const host = wantsFixed ? sampleHost() : sampleCatalogue();
+    const daily = wantsFixed ? host.chart.timeframes[0] : null;
     if (query.has('bad')) daily.bars[3].close = Number.NaN;
     if (query.has('empty')) host.chart.timeframes.forEach((timeframe) => { timeframe.bars = []; });
     if (query.has('blind')) {

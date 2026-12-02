@@ -20,6 +20,8 @@ export interface StageSetup {
   leading: HTMLElement;
   /** Where a legend row's hide and remove buttons lead. */
   legendActions: LegendActions;
+  /** The key the drawings are kept under; none keeps them for the page only. */
+  drawingsKey: string | undefined;
 }
 
 /** One chart with its legends and drawing tools; it can be shown on any timeframe with any indicators. */
@@ -59,7 +61,7 @@ function stageParts(setup: StageSetup): StageParts {
   const timeLabels = host.timeLabels ?? 'dates';
   const theme = engineTheme(root, colourOf);
   const engine = createLightweightEngine({ container: page.chart, theme, timeLabels });
-  const store = pageDrawingStore(storage, host.storageKey);
+  const store = pageDrawingStore(storage, setup.drawingsKey);
   const drawings = attachDrawingLayer({ ...page, pane: engine.pricePane, store, colourOf });
   return { setup, colourOf, engine, legendLayer, drawings };
 }

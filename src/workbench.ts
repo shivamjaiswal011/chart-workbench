@@ -1,7 +1,10 @@
 import { chosenTimeframe } from './chart/timeframe-choice';
 import { viewMemory } from './chart/view-memory';
+import { startingSet } from './chart/indicator-set';
 import { ChartController } from './chart-controller';
-import type { ChartInput, FixedHost, Timeframe } from './host-contract';
+import { SecurityCell } from './security-cell';
+import { assertHostKind, isFixedHost } from './validate-host';
+import type { CatalogueHost, ChartInput, FixedHost, Host, Timeframe } from './host-contract';
 import { pageStorage } from './page-storage';
 import styles from './styles.css';
 import tokens from './tokens.css';
@@ -70,20 +73,51 @@ function withTooltips(root: HTMLElement, destroy: () => void): () => void {
   };
 }
 
-/**
- * Draws a workbench in the container for a fixed host (docs/algorithms/host-contract.md).
- * A bad input throws a ChartInputError naming the field, and the container says so too.
- */
-export function create(container: HTMLElement, host: FixedHost): Workbench {
-  ensureStyles();
-  const root = workbenchRoot(container);
+/** A fixed host's chart: checked, then drawn on the timeframe it opens on. */
+function drawFixed(root: HTMLElement, host: FixedHost): () => void {
   const input = checkedInput(root, host);
   const storage = pageStorage();
   const memory = viewMemory(storage, host.storageKey);
-  const opensOn = chosenTimeframe(input.timeframes, memory.read().timeframe);
-  if (!opensOn) showMessage(root, noBarsMessage(input.timeframes));
-  const chart = opensOn && new ChartController({ root, host, storage, memory, opensOn });
-  const destroyChart = chart ? withTooltips(root, chart.destroy) : () => {};
+  const remembered = memory.read();
+  const opensOn = chosenTimeframe(input.timeframes, remembered.timeframe);
+  if (!opensOn) {
+    showMessage(root, noBarsMessage(input.timeframes));
+    return () => {};
+  }
+  const set = startingSet(input.indicators, remembered.indicators);
+  return new ChartController({ root, host, storage, memory, opensOn, set }).destroy;
+}
+
+/** A catalogue host's cell: it loads the security it opens on and every one the reader picks. */
+function drawCatalogue(root: HTMLElement, host: CatalogueHost): () => void {
+  const storage = pageStorage();
+  const memory = viewMemory(storage, host.storageKey);
+  return new SecurityCell({ root, host, storage, memory }).destroy;
+}
+
+/** The host, checked to be one kind; a bad one is said in the container and thrown. */
+function checkedHost(root: HTMLElement, host: Host): Host {
+  try {
+    assertHostKind(host);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    showMessage(root, `The chart couldn't be drawn: ${reason}.`);
+    throw error;
+  }
+  return host;
+}
+
+/**
+ * Draws a workbench in the container (docs/algorithms/host-contract.md): one chart for a fixed
+ * host, a chart with a security picker for a catalogue host. A bad input throws a
+ * ChartInputError naming the field, and the container says so too.
+ */
+export function create(container: HTMLElement, host: Host): Workbench {
+  ensureStyles();
+  const root = workbenchRoot(container);
+  const checked = checkedHost(root, host);
+  const draw = isFixedHost(checked) ? drawFixed(root, checked) : drawCatalogue(root, checked);
+  const destroyChart = withTooltips(root, draw);
   return {
     destroy: () => {
       destroyChart();

@@ -21,9 +21,9 @@ function sessionDates(count) {
   return dates;
 }
 
-function dailyBars() {
-  const random = seededRandom(7);
-  let close = 1200;
+function dailyBars(seed = 7, startPrice = 1200) {
+  const random = seededRandom(seed);
+  let close = startPrice;
   return sessionDates(SESSIONS).map((time) => {
     const open = close * (1 + (random() - 0.5) * 0.01);
     close = open * (1 + (random() - 0.47) * 0.035);
@@ -118,8 +118,8 @@ function weekOf(day) {
 
 const monthOf = (day) => day.slice(0, 7);
 
-function sampleHost() {
-  const bars = dailyBars();
+function sampleChart(seed, startPrice) {
+  const bars = dailyBars(seed, startPrice);
   const weekly = groupedBars(bars, weekOf);
   const monthly = groupedBars(bars, monthOf);
   const dailyOnly = { W: 'daily only', M: 'daily only' };
@@ -134,8 +134,6 @@ function sampleHost() {
   const shortAverage = indicator('average20', '20-session average', 'On the price', 'price', [{ kind: 'line', name: '', colour: 'series-orange', points: movingAverage(bars, 20) }]);
   shortAverage.shownAtStart = false;
   return {
-    storageKey: 'demo',
-    chart: {
       timeframes: [
         { id: 'D', label: 'Daily', shortLabel: 'D', bars },
         { id: 'W', label: 'Weekly', shortLabel: 'W', bars: weekly },
@@ -150,8 +148,39 @@ function sampleHost() {
         indicator('quadrant', 'OI quadrant', 'Futures', 'pane', quadrantPlots(bars)),
         ownership,
       ],
-    },
   };
 }
 
+/** A fixed host: one made-up stock. */
+function sampleHost() {
+  return { storageKey: 'demo', chart: sampleChart(7, 1200) };
+}
+
+// A made-up catalogue: each security is its own seeded series, answered after a short wait as
+// a data service would. SLOWCO takes three seconds; BROKEN fails the first time it is asked.
+const SECURITIES = [
+  { id: 'RELIANCE', name: 'RELIANCE', detail: 'Reliance Industries · Oil and gas', seed: 7, price: 1200 },
+  { id: 'RELAXO', name: 'RELAXO', detail: 'Relaxo Footwears · Consumer', seed: 19, price: 460 },
+  { id: 'JIOFIN', name: 'JIOFIN', detail: 'Jio Financial · Reliance group', seed: 31, price: 310 },
+  { id: 'TCS', name: 'TCS', detail: 'Tata Consultancy Services · IT', seed: 43, price: 3900 },
+  { id: 'HDFCBANK', name: 'HDFCBANK', detail: 'HDFC Bank · Banks', seed: 59, price: 1650 },
+  { id: 'INFY', name: 'INFY', detail: 'Infosys · IT', seed: 61, price: 1500 },
+  { id: 'SLOWCO', name: 'SLOWCO', detail: 'Answers after three seconds', seed: 73, price: 800 },
+  { id: 'BROKEN', name: 'BROKEN', detail: 'Fails the first time', seed: 89, price: 90 },
+];
+
+function sampleCatalogue() {
+  let brokenAsked = 0;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const load = async (securityId) => {
+    const security = SECURITIES.find((each) => each.id === securityId);
+    await wait(securityId === 'SLOWCO' ? 3000 : 350);
+    if (securityId === 'BROKEN' && brokenAsked++ === 0) throw new Error("the data service didn't answer");
+    return sampleChart(security.seed, security.price);
+  };
+  const securities = SECURITIES.map(({ id, name, detail }) => ({ id, name, detail }));
+  return { storageKey: 'demo-catalogue', securities, load, startWith: 'RELIANCE' };
+}
+
 window.sampleHost = sampleHost;
+window.sampleCatalogue = sampleCatalogue;

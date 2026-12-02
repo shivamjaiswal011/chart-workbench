@@ -507,3 +507,79 @@
     --cw-legend-button-size: 28px;
   }
 }
+
+/* --- a catalogue host's cell: one view at a time, dimmed while the next security loads --- */
+.cw-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.cw-loading .cw-body {
+  opacity: var(--cw-dimmed-opacity);
+}
+
+.cw-status {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  z-index: var(--cw-layer-controls);
+  padding: var(--cw-space) calc(var(--cw-space) * 3);
+  background: var(--cw-canvas);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-status:empty {
+  display: none;
+}
+
+.cw-message .cw-button {
+  margin-left: calc(var(--cw-space) * 2);
+}
+
+/* --- the security button and its list --- */
+.cw-security-button {
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-security-row {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--cw-space) * 2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--cw-control-height);
+  padding: var(--cw-space);
+  border: 0;
+  border-radius: var(--cw-radius);
+  background: none;
+  color: var(--cw-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cw-security-row.cw-highlighted {
+  background: var(--cw-action-subtle);
+}
+
+.cw-security-name {
+  flex: none;
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-security-detail {
+  overflow: hidden;
+  color: var(--cw-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cw-menu-rows {
+  margin-top: calc(var(--cw-space) * 2);
+}
+
+.cw-placeholder {
+  height: var(--cw-price-pane-height);
+}

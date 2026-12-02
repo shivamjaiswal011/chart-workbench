@@ -1,6 +1,6 @@
 # Host contract: what a host gives the workbench
 
-Status: draft for review. Built 2026-12-02 for a fixed host on any of its timeframes (`src/host-contract.ts`, `src/validate-chart-input.ts`, `src/workbench.ts`): the chart input, every plot kind, rule 4, and indicators marked `shownAtStart`. Not built: a catalogue host (increment 6).
+Status: draft for review. Built 2026-12-02 for a fixed host on any of its timeframes (`src/host-contract.ts`, `src/validate-chart-input.ts`, `src/workbench.ts`): the chart input, every plot kind, rule 4, and indicators marked `shownAtStart`. A catalogue host is built with [securities](securities-grid-and-layouts.md) (`src/security-cell.ts`, `src/validate-host.ts`); its grid and saved layouts are not.
 
 ## Inputs
 `ChartWorkbench.create(container, host)`. A host is one of two kinds ([ADR-0002](../decisions/0002-securities-grid-and-saved-layouts.md)):

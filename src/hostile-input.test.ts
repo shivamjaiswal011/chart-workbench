@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { onBarsOnly } from './chart/on-bars-only';
 import type { Bar, ChartInput } from './host-contract';
+import type { Host } from './host-contract';
 import { assertChartInput, ChartInputError } from './validate-chart-input';
+import { assertHostKind } from './validate-host';
 
 const bar = (time: string): Bar => ({ time, open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 });
 const daily = (bars: unknown[]) => ({ id: 'D', label: 'Daily', bars: bars as Bar[] });
@@ -91,5 +93,40 @@ describe('points at times with no bar', () => {
     });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('a host is one kind or the other', () => {
+  const catalogue = {
+    securities: [{ id: 'TCS', name: 'TCS' }],
+    load: async () => inputOf({}),
+    startWith: 'TCS',
+  };
+  const refused = (host: unknown) => () => assertHostKind(host as Host);
+
+  it('stands as a chart, or as a catalogue with its list, its loader and where to start', () => {
+    expect(refused({ chart: inputOf({}) })).not.toThrow();
+    expect(refused(catalogue)).not.toThrow();
+  });
+
+  it('is refused when it is neither, both, or nothing', () => {
+    for (const host of [{}, { ...catalogue, chart: inputOf({}) }, null]) {
+      expect(refused(host)).toThrow('a host gives either');
+    }
+  });
+
+  it('is refused as a catalogue with no securities, a repeated id, or no loader', () => {
+    expect(refused({ ...catalogue, securities: [] })).toThrow('securities must hold');
+    const twice = [catalogue.securities[0], catalogue.securities[0]];
+    expect(refused({ ...catalogue, securities: twice })).toThrow('two entries with the id "TCS"');
+    expect(refused({ ...catalogue, load: 'https://example.test' })).toThrow(
+      'load must be a function',
+    );
+  });
+
+  it('is refused when it starts with a security it does not list', () => {
+    expect(refused({ ...catalogue, startWith: 'INFY' })).toThrow(
+      'startWith "INFY" is not one of securities',
+    );
   });
 });
