@@ -25,6 +25,8 @@ export interface ControllerSetup {
   hosts?: ControlHosts;
   /** Told the time under the reader's cursor, and null when it leaves. */
   onHover?: (time: Time | null) => void;
+  /** Told the chart's own height each time what it shows changes. */
+  onOwnHeight?: (height: number) => void;
 }
 
 /**
@@ -59,17 +61,21 @@ export class ChartController {
     this.apply('keep');
   };
 
+  /** Makes the chart this much taller than its own height, so it fills its row of a grid. */
+  fill = (extraHeight: number): void => this.stage.fill(extraHeight);
+
   /** Puts the crosshair on the bar holding the time: another chart's cursor. */
   pointAt = (time: Time | null): void => this.stage.pointAt(time);
 
   private createStage(): Stage {
-    const { root, host, store, hosts, onHover } = this.setup;
+    const { root, host, store, hosts, onHover, onOwnHeight } = this.setup;
     const leading = element('div', 'cw-leading');
     const lead = this.setup.lead ? [this.setup.lead] : [];
     leading.append(...lead, this.timeframes.element, this.menu.element);
     const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
     const input = host.chart;
-    return createStage({ root, host, input, store, leading, legendActions, hosts, onHover });
+    const told = { onHover, onOwnHeight };
+    return createStage({ root, host, input, store, leading, legendActions, hosts, ...told });
   }
 
   private pickTimeframe = (timeframe: Timeframe): void => {

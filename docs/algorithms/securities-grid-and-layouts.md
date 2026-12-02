@@ -24,6 +24,7 @@ From a catalogue host ([host contract](host-contract.md)):
 8. One cell is active, marked by an `action` border; a click or a focus inside a cell makes it active. The top bar (security, timeframes, Indicators, undo, redo, magnet) and the tool rail are the active cell's own: each cell has its controls, and only the active cell's are shown. So a tool is armed on one cell: a click on another cell makes that cell active and places nothing there; the tool is armed again on it.
 9. Growing the grid fills each new cell with the active cell's security, timeframe and indicators. Shrinking keeps the first cells in reading order, and the active cell if it would be dropped (it takes the last kept place).
 10. Each cell has its own timeframe, indicators, zoom and undo history.
+10a. **Cells in a row are the same height.** A row is as tall as its tallest chart (the one with the most panes); a chart with fewer panes gives the difference to its price pane, so no cell leaves empty space under its chart (owner, 2026-12-02, on a four-chart layout where a weekly chart with one pane sat beside a daily one with three). The heights are worked out from the panes each chart shows, not measured from the page, so a row also shrinks when its tallest chart loses a pane.
 11. The crosshair's time shows as a vertical line on every cell that has a bar holding that time, and each cell's legends read that bar ([timeframes](timeframes.md), rule 3).
 12. A container under 600 px shows the active cell only, and no grid button.
 
@@ -46,6 +47,7 @@ From a catalogue host ([host contract](host-contract.md)):
 ## Tests
 - Search: prefix matches before contained ones; the cap of 50; the empty result.
 - A late answer is dropped (rule 4); a rejection replaces the chart with the message (rule 3); the ninth loaded security evicts the least recently shown (rule 5).
+- Rows of equal height (rule 10a): the extra each chart takes for the charts' own heights, by grid; a cell with no chart is left out (`row-heights.test.ts`).
 - Growing and shrinking the grid (rule 9), including an active fourth cell surviving a shrink to two (`src/workspace/workspace.test.ts`).
 - The remembered workspace: as written, unreadable, a grid lacking its cells, a broken saved layout dropped.
 - A layout round-trips through storage; a duplicate name differing only in case is a replace; a vanished security (rule 15).

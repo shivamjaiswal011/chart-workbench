@@ -25,6 +25,8 @@ export interface CellSetup {
   kept: KeptInputs;
   /** Told the time under the reader's cursor on this cell. */
   onHover: (time: Time | null) => void;
+  /** Told the chart's own height, or undefined while the cell shows no chart. */
+  onOwnHeight: (height: number | undefined) => void;
 }
 
 const LOADING = 'cw-loading';
@@ -76,6 +78,9 @@ export class SecurityCell {
 
   destroy = (): void => this.clearView();
 
+  /** Makes the chart this much taller, so the cell fills its row (rule 10a). */
+  fill = (extraHeight: number): void => this.chart?.fill(extraHeight);
+
   /** Puts the crosshair on the bar holding the time: another cell's cursor (rule 11). */
   pointAt = (time: Time | null): void => this.chart?.pointAt(time);
 
@@ -117,12 +122,13 @@ export class SecurityCell {
 
   /** What a security's chart is built with: its input as a fixed host, and its own drawings. */
   private chartSetup(security: Security, input: ChartInput) {
-    const { host, memory, hub, hosts, onHover } = this.setup;
+    const { host, memory, hub, hosts, onHover, onOwnHeight } = this.setup;
     // A catalogue's indicators differ by security, so the reader's set is kept whole (rule 2).
     const set = memory.read().indicators ?? startingSet(input.indicators, null);
     const store = hub.storeFor(host.storageKey && `${host.storageKey}:${security.id}`);
     const fixed = { chart: input, anchorBy: host.anchorBy, timeLabels: host.timeLabels };
-    return { host: fixed, memory, store, set, lead: this.picker.element, hosts, onHover };
+    const told = { onHover, onOwnHeight };
+    return { host: fixed, memory, store, set, lead: this.picker.element, hosts, ...told };
   }
 
   private showFailure(security: Security, message: string): void {
@@ -154,6 +160,7 @@ export class SecurityCell {
     for (const each of this.view?.elements ?? []) each.remove();
     this.view = undefined;
     this.chart = undefined;
+    this.setup.onOwnHeight(undefined);
   }
 
   /** Takes down what was on show, then counts the elements as the new view. */

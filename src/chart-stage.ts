@@ -6,6 +6,7 @@ import type { DrawingStore } from './drawing/drawing-store';
 import type { Time } from './drawing/model';
 import type { ChartEngine } from './engine/chart-engine';
 import { createLightweightEngine } from './engine/lightweight-engine';
+import { totalHeight } from './engine/pane-layout';
 import type { ChartInput, FixedHost, Timeframe } from './host-contract';
 import { colourResolver, type ColourOf } from './theme';
 import { element } from './ui/controls';
@@ -31,6 +32,8 @@ export interface StageSetup {
   hosts?: ControlHosts;
   /** Told the time under the reader's cursor, and null when it leaves. */
   onHover?: (time: Time | null) => void;
+  /** Told the chart's own height, before any extra, each time what it shows changes. */
+  onOwnHeight?: (height: number) => void;
 }
 
 /** What a stage is asked to show: a timeframe and the reader's indicators. */
@@ -44,6 +47,8 @@ export interface Stage {
   show: (view: StageView, keep: 'fit' | 'keep') => void;
   /** Puts the crosshair and the legends on the bar holding the time (another chart's cursor). */
   pointAt: (time: Time | null) => void;
+  /** Makes the price pane this much taller than its own height, so the chart fills its row. */
+  fill: (extraHeight: number) => void;
   destroy: () => void;
 }
 
@@ -56,6 +61,10 @@ interface StageParts {
   drawings: DrawingLayer;
   /** The stage's own elements, some of which may sit in another's hosts. */
   owned: HTMLElement[];
+  /** What is on show, to draw it again at another height. */
+  shown?: ChartState;
+  /** Height added to the price pane so the chart fills its row. */
+  extraHeight: number;
 }
 
 function child(parent: HTMLElement, className: string): HTMLElement {
@@ -82,7 +91,7 @@ function stageParts(setup: StageSetup): StageParts {
   const engine = createLightweightEngine({ container: page.chart, theme, timeLabels });
   const drawings = attachDrawingLayer({ ...page, pane: engine.pricePane, store, colourOf });
   const owned = [page.topBarSlot, page.railSlot];
-  return { setup, colourOf, engine, legendLayer, drawings, owned };
+  return { setup, colourOf, engine, legendLayer, drawings, owned, extraHeight: 0 };
 }
 
 /** Legends that read the state, redrawn on every hover, with the hovered time passed on. */
@@ -102,17 +111,32 @@ function followHover(parts: StageParts, state: ChartState): void {
   });
 }
 
+/** Draws the state at the chart's own height plus the extra it has been asked to take. */
+function draw(parts: StageParts, state: ChartState, keep: 'fit' | 'keep'): void {
+  const content = chartContent(state, parts.setup.root, parts.colourOf);
+  parts.setup.onOwnHeight?.(totalHeight(content));
+  const filled = { ...content, priceHeight: content.priceHeight + parts.extraHeight };
+  parts.engine.show(filled, keep);
+  followHover(parts, state);
+  parts.shown = state;
+}
+
 /** Shows the view: its bars and indicators, legends that read them, and the drawings placed on it. */
 function showView(parts: StageParts, view: StageView, keep: 'fit' | 'keep'): void {
-  const { root, host, input } = parts.setup;
+  const { host, input } = parts.setup;
   const { timeframe } = view;
   const entries = entriesFor(view.set, { indicators: input.indicators, timeframe });
-  const state: ChartState = { timeframe, entries, timeLabels: host.timeLabels ?? 'dates' };
-  parts.engine.show(chartContent(state, root, parts.colourOf), keep);
-  followHover(parts, state);
+  draw(parts, { timeframe, entries, timeLabels: host.timeLabels ?? 'dates' }, keep);
   const times = timeframe.bars.map((bar) => bar.time);
   const axis = { times, anchorBy: host.anchorBy ?? 'time', timeframe: timeframe.id };
   parts.drawings.showTimeline(axis, timeframe.bars);
+}
+
+/** Redraws at another height; the bars on screen and the drawings in hand stay as they are. */
+function fill(parts: StageParts, extraHeight: number): void {
+  if (extraHeight === parts.extraHeight) return;
+  parts.extraHeight = extraHeight;
+  if (parts.shown) draw(parts, parts.shown, 'keep');
 }
 
 export function createStage(setup: StageSetup): Stage {
@@ -123,5 +147,5 @@ export function createStage(setup: StageSetup): Stage {
     for (const each of parts.owned) each.remove();
   };
   const show = (view: StageView, keep: 'fit' | 'keep') => showView(parts, view, keep);
-  return { show, pointAt: parts.engine.pointAt, destroy };
+  return { show, pointAt: parts.engine.pointAt, fill: (extra) => fill(parts, extra), destroy };
 }

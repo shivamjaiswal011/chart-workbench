@@ -8,6 +8,7 @@ import { SecurityCell } from '../security-cell';
 import { element } from '../ui/controls';
 import { createGridMenu, type GridMenu } from '../ui/grid-menu';
 import { createLayoutsMenu, type LayoutsMenu } from '../ui/layouts-menu';
+import { extraHeights } from './row-heights';
 import {
   workspaceMemory,
   type Workspace as Remembered,
@@ -52,6 +53,8 @@ function child(parent: HTMLElement, className: string): HTMLElement {
 export class Workspace {
   private state: Remembered;
   private slots: Slot[] = [];
+  /** Each cell's chart's own height, by cell; undefined while it shows no chart. */
+  private ownHeights: (number | undefined)[] = [];
   private readonly memory: WorkspaceMemory;
   private readonly hub: DrawingHub;
   private readonly kept: KeptInputs = new Map();
@@ -136,6 +139,7 @@ export class Workspace {
       slot.cell.destroy();
       for (const each of [slot.box, slot.barHost, slot.railHost]) each.remove();
     }
+    this.ownHeights = [];
     this.cells.dataset.grid = this.state.arrangement.grid;
     this.slots = this.state.arrangement.cells.map((_, index) => this.slot(index));
     this.showActive();
@@ -151,14 +155,17 @@ export class Workspace {
       topBar: child(this.barHosts, 'cw-host'),
       rail: child(this.railHosts, 'cw-host'),
     };
-    const cell = new SecurityCell({
-      ...this.shared(),
-      box,
-      hosts,
-      memory: this.cellMemory(index),
-      onHover: (time) => this.mirror(index, time),
-    });
+    const cell = new SecurityCell({ ...this.shared(), ...this.told(index), box, hosts });
     return { box, barHost: hosts.topBar, railHost: hosts.rail, cell };
+  }
+
+  /** A cell's own memory, and what it tells the workspace about its cursor and its height. */
+  private told(index: number) {
+    return {
+      memory: this.cellMemory(index),
+      onHover: (time: Time | null) => this.mirror(index, time),
+      onOwnHeight: (height: number | undefined) => this.levelRows(index, height),
+    };
   }
 
   /** What every cell of the workspace is given alike. */
@@ -204,6 +211,13 @@ export class Workspace {
     this.slots.forEach((slot, index) => {
       if (index !== from) slot.cell.pointAt(time);
     });
+  }
+
+  /** A cell's chart changed height: every chart is told how much to take so rows stay level (rule 10a). */
+  private levelRows(index: number, height: number | undefined): void {
+    this.ownHeights[index] = height;
+    const extras = extraHeights(this.ownHeights, this.state.arrangement.grid);
+    this.slots.forEach((slot, at) => slot.cell.fill(extras[at] ?? 0));
   }
 
   /** Stores the workspace and brings the layouts menu in line with it. */
