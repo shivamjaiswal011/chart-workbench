@@ -1,8 +1,9 @@
 import { toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
 import type { ViewMemory } from './chart/view-memory';
-import { createStage, type Stage } from './chart-stage';
+import { createStage, type ControlHosts, type Stage } from './chart-stage';
+import type { DrawingStore } from './drawing/drawing-store';
+import type { Time } from './drawing/model';
 import type { FixedHost, Timeframe } from './host-contract';
-import type { KeyValueStorage } from './page-storage';
 import { element } from './ui/controls';
 import { createIndicatorsMenu, type IndicatorsMenu } from './ui/indicators-menu';
 import { createTimeframeBar, type TimeframeBar } from './ui/timeframe-bar';
@@ -11,16 +12,19 @@ import { createTimeframeBar, type TimeframeBar } from './ui/timeframe-bar';
 export interface ControllerSetup {
   root: HTMLElement;
   host: FixedHost;
-  storage: KeyValueStorage | null;
   memory: ViewMemory;
+  /** Where the reader's drawings on this chart are kept. */
+  store: DrawingStore;
   /** The timeframe the chart opens on. */
   opensOn: Timeframe;
   /** The indicators the chart opens with. */
   set: IndicatorSet;
   /** A control placed before the timeframes (a catalogue host's security button). */
   lead?: HTMLElement;
-  /** Where the drawings are kept, when not under the host's own key (one list per security). */
-  drawingsKey?: string;
+  /** A grid's shared top bar and rail; alone, the chart holds its own. */
+  hosts?: ControlHosts;
+  /** Told the time under the reader's cursor, and null when it leaves. */
+  onHover?: (time: Time | null) => void;
 }
 
 /**
@@ -46,15 +50,17 @@ export class ChartController {
 
   destroy = (): void => this.stage.destroy();
 
+  /** Puts the crosshair on the bar holding the time: another chart's cursor. */
+  pointAt = (time: Time | null): void => this.stage.pointAt(time);
+
   private createStage(): Stage {
-    const { root, host, storage } = this.setup;
+    const { root, host, store, hosts, onHover } = this.setup;
     const leading = element('div', 'cw-leading');
     const lead = this.setup.lead ? [this.setup.lead] : [];
     leading.append(...lead, this.timeframes.element, this.menu.element);
     const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
-    const drawingsKey = this.setup.drawingsKey ?? host.storageKey;
     const input = host.chart;
-    return createStage({ root, host, input, storage, leading, legendActions, drawingsKey });
+    return createStage({ root, host, input, store, leading, legendActions, hosts, onHover });
   }
 
   private pickTimeframe = (timeframe: Timeframe): void => {

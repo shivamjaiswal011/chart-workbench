@@ -2,20 +2,29 @@ import { startingSet } from './chart/indicator-set';
 import { chosenTimeframe } from './chart/timeframe-choice';
 import type { ViewMemory } from './chart/view-memory';
 import { ChartController } from './chart-controller';
+import type { ControlHosts } from './chart-stage';
 import { ChartInputError } from './chart-input-error';
+import type { DrawingHub } from './drawing/drawing-store';
+import type { Time } from './drawing/model';
 import type { CatalogueHost, ChartInput, Security } from './host-contract';
-import type { KeyValueStorage } from './page-storage';
-import { SecurityLoads, type LoadOutcome } from './securities/security-loads';
+import { SecurityLoads, type KeptInputs, type LoadOutcome } from './securities/security-loads';
 import { button, element } from './ui/controls';
 import { createSecurityPicker, type SecurityPicker } from './ui/security-picker';
 import { assertChartInput } from './validate-chart-input';
 
 /** What a cell is built from. */
 export interface CellSetup {
-  root: HTMLElement;
+  /** The cell's own box in the grid: its chart, its messages. */
+  box: HTMLElement;
+  /** Where its top bar and tool rail go: the grid's shared bar and rail. */
+  hosts: ControlHosts;
   host: CatalogueHost;
-  storage: KeyValueStorage | null;
+  /** The cell's remembered view; its `security` is what the cell opens on. */
   memory: ViewMemory;
+  hub: DrawingHub;
+  kept: KeptInputs;
+  /** Told the time under the reader's cursor on this cell. */
+  onHover: (time: Time | null) => void;
 }
 
 const LOADING = 'cw-loading';
@@ -36,6 +45,12 @@ function checked(outcome: LoadOutcome): LoadOutcome {
   }
 }
 
+/** What is on show in a cell, and what takes it down. */
+interface CellView {
+  elements: HTMLElement[];
+  destroy: () => void;
+}
+
 /**
  * One chart of a catalogue host: it shows a security, and its picker changes which
  * (securities-grid-and-layouts.md, rules 1 to 6).
@@ -44,21 +59,25 @@ export class SecurityCell {
   private readonly picker: SecurityPicker;
   private readonly loads: SecurityLoads;
   private readonly status: HTMLElement;
-  /** The chart or the message being shown, and what takes it down. */
-  private view: { element: HTMLElement; destroy: () => void } | undefined;
+  private chart: ChartController | undefined;
+  private view: CellView | undefined;
 
   constructor(private readonly setup: CellSetup) {
-    const { host, root, memory } = setup;
-    this.loads = new SecurityLoads(host.load);
+    const { host, box, memory } = setup;
+    this.loads = new SecurityLoads(host.load, setup.kept);
     this.picker = createSecurityPicker(host.securities, this.show);
-    this.status = child(root, 'cw-status');
+    this.status = child(box, 'cw-status');
     this.status.setAttribute('role', 'status');
-    const remembered = host.securities.find((each) => each.id === memory.read().security);
-    const first = remembered ?? host.securities.find((each) => each.id === host.startWith);
-    if (first) void this.show(first);
+    const wanted = memory.read().security;
+    const security = host.securities.find((each) => each.id === wanted);
+    if (security) void this.show(security);
+    else this.showMessage(`${wanted ?? 'This security'} is no longer listed. Pick another.`);
   }
 
-  destroy = (): void => this.view?.destroy();
+  destroy = (): void => this.clearView();
+
+  /** Puts the crosshair on the bar holding the time: another cell's cursor (rule 11). */
+  pointAt = (time: Time | null): void => this.chart?.pointAt(time);
 
   /** Shows the security: its old chart dimmed while the host answers, then its chart or the failure. */
   private show = async (security: Security): Promise<void> => {
@@ -66,21 +85,19 @@ export class SecurityCell {
     this.showLoading(security);
     const outcome = checked(await this.loads.request(security.id));
     if (outcome.status === 'stale') return;
-    this.setup.root.classList.remove(LOADING);
+    this.setup.box.classList.remove(LOADING);
     this.status.textContent = '';
     if (outcome.status === 'loaded') this.showChart(security, outcome.input);
     else this.showFailure(security, outcome.message);
   };
 
   private showLoading(security: Security): void {
-    this.setup.root.classList.add(LOADING);
+    this.setup.box.classList.add(LOADING);
     this.status.textContent = `Loading ${security.name}…`;
     // With no chart yet there is no top bar either: a bare one carries the picker meanwhile,
     // over room the size of the price pane, so the page doesn't jump when the chart lands.
     if (this.view) return;
-    const root = this.barOnly();
-    child(root, 'cw-placeholder');
-    this.replaceView(root, () => {});
+    this.replaceView([this.barOnly(), child(this.setup.box, 'cw-placeholder')], () => {});
   }
 
   private showChart(security: Security, input: ChartInput): void {
@@ -90,19 +107,22 @@ export class SecurityCell {
       return;
     }
     const root = element('div', 'cw-view');
-    this.replaceView(root, () => chart.destroy());
+    this.clearView();
+    this.setup.box.append(root);
     const chart = new ChartController({ ...this.chartSetup(security, input), root, opensOn });
+    this.chart = chart;
+    this.view = { elements: [root], destroy: chart.destroy };
     this.setup.memory.write({ security: security.id });
   }
 
   /** What a security's chart is built with: its input as a fixed host, and its own drawings. */
   private chartSetup(security: Security, input: ChartInput) {
-    const { host, storage, memory } = this.setup;
+    const { host, memory, hub, hosts, onHover } = this.setup;
     // A catalogue's indicators differ by security, so the reader's set is kept whole (rule 2).
     const set = memory.read().indicators ?? startingSet(input.indicators, null);
-    const drawingsKey = host.storageKey && `${host.storageKey}:${security.id}`;
+    const store = hub.storeFor(host.storageKey && `${host.storageKey}:${security.id}`);
     const fixed = { chart: input, anchorBy: host.anchorBy, timeLabels: host.timeLabels };
-    return { host: fixed, storage, memory, set, lead: this.picker.element, drawingsKey };
+    return { host: fixed, memory, store, set, lead: this.picker.element, hosts, onHover };
   }
 
   private showFailure(security: Security, message: string): void {
@@ -115,24 +135,33 @@ export class SecurityCell {
 
   /** A message in place of the chart, under a bar that still carries the picker. */
   private showMessage(text: string): HTMLElement {
-    const root = this.barOnly();
-    const message = child(root, 'cw-message');
+    const message = element('div', 'cw-message');
     message.setAttribute('role', 'status');
     message.append(text, ' ');
-    this.replaceView(root, () => {});
+    this.replaceView([this.barOnly(), this.setup.box.appendChild(message)], () => {});
     return message;
   }
 
+  /** A top bar holding only the picker, in the grid's shared bar. */
   private barOnly(): HTMLElement {
-    const root = element('div', 'cw-view');
-    child(root, 'cw-top-bar-slot').append(this.picker.element);
-    return root;
+    const bar = child(this.setup.hosts.topBar, 'cw-top-bar-slot');
+    bar.append(this.picker.element);
+    return bar;
   }
 
-  private replaceView(next: HTMLElement, destroy: () => void): void {
+  private clearView(): void {
     this.view?.destroy();
-    this.view?.element.remove();
-    this.setup.root.append(next);
-    this.view = { element: next, destroy };
+    for (const each of this.view?.elements ?? []) each.remove();
+    this.view = undefined;
+    this.chart = undefined;
+  }
+
+  /** Takes down what was on show, then counts the elements as the new view. */
+  private replaceView(elements: HTMLElement[], destroy: () => void): void {
+    const previous = this.view;
+    previous?.destroy();
+    for (const each of previous?.elements ?? []) if (!elements.includes(each)) each.remove();
+    this.chart = undefined;
+    this.view = { elements, destroy };
   }
 }

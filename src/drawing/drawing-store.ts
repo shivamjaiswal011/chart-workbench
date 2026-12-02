@@ -12,6 +12,11 @@ export const STORED_VERSION = 1;
 export interface DrawingStore {
   read: () => Drawing[];
   write: (drawings: Drawing[]) => void;
+  /**
+   * Calls the listener when another chart on the page writes the same list (two cells showing
+   * one security); returns what stops it. Absent where a list has one holder.
+   */
+  onOutsideChange?: (listener: () => void) => () => void;
 }
 
 /** The stored drawings that are whole; something else may have written into the list. */
@@ -64,4 +69,39 @@ export function pageDrawingStore(
   hostKey: string | undefined,
 ): DrawingStore {
   return storage && hostKey ? drawingStore(storage, hostKey) : FORGETFUL_STORE;
+}
+
+/** A list kept for the page only, for a hub with no storage to keep it in. */
+function memoryStore(lists: Map<string, Drawing[]>, key: string): DrawingStore {
+  return { read: () => lists.get(key) ?? [], write: (drawings) => void lists.set(key, drawings) };
+}
+
+/**
+ * The drawings of one workbench with several charts: every chart showing a security holds the
+ * same list, and a change made in one is told to the others (securities-grid-and-layouts.md, rule 6).
+ */
+export class DrawingHub {
+  private readonly listeners = new Map<string, Set<() => void>>();
+  private readonly pageLists = new Map<string, Drawing[]>();
+
+  constructor(private readonly storage: KeyValueStorage | null) {}
+
+  /** A holder's own handle on the list under the key; with no key the list is the holder's alone. */
+  storeFor(key: string | undefined): DrawingStore {
+    if (!key) return FORGETFUL_STORE;
+    const base = this.storage ? drawingStore(this.storage, key) : memoryStore(this.pageLists, key);
+    const others = this.listeners.get(key) ?? new Set();
+    this.listeners.set(key, others);
+    let own: (() => void) | undefined;
+    const write = (drawings: Drawing[]) => {
+      base.write(drawings);
+      for (const listener of others) if (listener !== own) listener();
+    };
+    const onOutsideChange = (listener: () => void) => {
+      own = listener;
+      others.add(listener);
+      return () => void others.delete(listener);
+    };
+    return { read: base.read, write, onOutsideChange };
+  }
 }

@@ -63,6 +63,11 @@ export interface ChartEngine {
    * bars on screen where they were, for a change that isn't a new set of bars.
    */
   show: (content: ChartContent, view: 'fit' | 'keep') => void;
+  /**
+   * Puts the crosshair on the bar holding the time, as if hovered there, or takes it away for
+   * null or a time before the first bar: how one chart of a grid follows another's cursor.
+   */
+  pointAt: (time: Time | null) => void;
   /** Calls the listener with the hovered bar, or null when the cursor leaves. */
   onHover: (listener: (hover: Hover | null) => void) => void;
   /** Each pane's top edge in pixels from the chart's top: price, volume, then the content's panes. */

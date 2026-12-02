@@ -134,6 +134,26 @@ function showTimeline(session: Session, axis: SceneAxis, bars: Bar[]): void {
   cancel(session);
 }
 
+/** Another chart changed this security's drawings: take its list, as there is one list per security. */
+function takeOutsideChange(session: Session): void {
+  session.state = { drawings: session.setup.store.read(), history: EMPTY_HISTORY };
+  cancel(session);
+}
+
+/** Starts everything the layer listens to; aborting the returned controller stops all of it. */
+function startListening(
+  session: Session,
+  setup: DrawingLayerSetup,
+  textEntry: TextEntry,
+): AbortController {
+  const listening = new AbortController();
+  const wiring = { onFinished: finisher(session, textEntry), signal: listening.signal };
+  listenToPointer(session, setup, wiring);
+  const stopFollowing = setup.store.onOutsideChange?.(() => takeOutsideChange(session));
+  listening.signal.addEventListener('abort', () => stopFollowing?.());
+  return listening;
+}
+
 /** Puts the drawing tools on a chart: the top bar, the rail, the drawing bar and the drawings themselves. */
 export function attachDrawingLayer(setup: DrawingLayerSetup): DrawingLayer {
   const mounted: { controls?: Controls } = {};
@@ -143,11 +163,7 @@ export function attachDrawingLayer(setup: DrawingLayerSetup): DrawingLayer {
   const textEntry = createTextEntry();
   mountControls(setup, controls, textEntry);
   setup.pane.setOverlay(paintWith(session));
-  const listening = new AbortController();
-  listenToPointer(session, setup, {
-    onFinished: finisher(session, textEntry),
-    signal: listening.signal,
-  });
+  const listening = startListening(session, setup, textEntry);
   refresh();
   return {
     showTimeline: (axis, bars) => showTimeline(session, axis, bars),

@@ -2,7 +2,8 @@ import { chosenTimeframe } from './chart/timeframe-choice';
 import { viewMemory } from './chart/view-memory';
 import { startingSet } from './chart/indicator-set';
 import { ChartController } from './chart-controller';
-import { SecurityCell } from './security-cell';
+import { pageDrawingStore } from './drawing/drawing-store';
+import { Workspace } from './workspace/workspace';
 import { assertHostKind, isFixedHost } from './validate-host';
 import type { CatalogueHost, ChartInput, FixedHost, Host, Timeframe } from './host-contract';
 import { pageStorage } from './page-storage';
@@ -85,14 +86,13 @@ function drawFixed(root: HTMLElement, host: FixedHost): () => void {
     return () => {};
   }
   const set = startingSet(input.indicators, remembered.indicators);
-  return new ChartController({ root, host, storage, memory, opensOn, set }).destroy;
+  const store = pageDrawingStore(storage, host.storageKey);
+  return new ChartController({ root, host, memory, store, opensOn, set }).destroy;
 }
 
-/** A catalogue host's cell: it loads the security it opens on and every one the reader picks. */
+/** A catalogue host's workspace: a grid of charts, each loading the security it shows. */
 function drawCatalogue(root: HTMLElement, host: CatalogueHost): () => void {
-  const storage = pageStorage();
-  const memory = viewMemory(storage, host.storageKey);
-  return new SecurityCell({ root, host, storage, memory }).destroy;
+  return new Workspace({ root, host, storage: pageStorage() }).destroy;
 }
 
 /** The host, checked to be one kind; a bad one is said in the container and thrown. */

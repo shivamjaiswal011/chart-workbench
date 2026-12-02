@@ -12,6 +12,7 @@ import type {
   SeriesType,
   Time as EngineTime,
 } from 'lightweight-charts';
+import { lastIndexAtOrBefore } from '../drawing/anchor-position';
 import type { Time } from '../drawing/model';
 import type { Bar, Plot, PlotPoint } from '../host-contract';
 import {
@@ -24,6 +25,7 @@ import {
   type Hover,
 } from './chart-engine';
 import { engineMarkers } from './markers';
+import { paneHeights, paneTops, totalHeight } from './pane-layout';
 import { createOverlay, createPricePane, type Overlay } from './price-pane';
 import {
   candleOptions,
@@ -55,8 +57,6 @@ interface Drawn {
   theme: EngineTheme;
 }
 
-const TIME_AXIS_HEIGHT = 28;
-const SEPARATOR_HEIGHT = 1;
 // Value series first: a pane's dots need the line they sit on, and its scale takes the first series' format.
 const DRAW_ORDER = { line: 0, histogram: 0, strip: 0, guide: 1, dots: 2, arrows: 2 } as const;
 const STRIP_VALUE = 1;
@@ -159,17 +159,6 @@ function addPlots(drawn: Drawn, pane: number, plots: Plot[]): void {
   [...plots].sort((a, b) => order(a) - order(b)).forEach((plot) => addPlot(drawn, pane, plot));
 }
 
-/** Every pane's height, top to bottom: price, volume, then the content's panes. */
-function paneHeights(content: ChartContent): number[] {
-  return [content.priceHeight, content.volumeHeight, ...content.panes.map((pane) => pane.height)];
-}
-
-function totalHeight(content: ChartContent): number {
-  const heights = paneHeights(content);
-  const separators = (heights.length - 1) * SEPARATOR_HEIGHT;
-  return heights.reduce((sum, height) => sum + height, 0) + separators + TIME_AXIS_HEIGHT;
-}
-
 function createSizedChart(setup: EngineSetup, content: ChartContent): IChartApi {
   const height = totalHeight(content);
   setup.container.style.height = `${height}px`;
@@ -203,17 +192,6 @@ function hoverOf(drawn: Drawn, param: MouseEventParams): Hover | null {
   return { time: param.time as Time, cursorPrice };
 }
 
-/** Each pane's top edge, from the heights asked for: known before the page has laid the chart out. */
-function paneTops(content: ChartContent): number[] {
-  const tops: number[] = [];
-  let top = 0;
-  for (const height of paneHeights(content)) {
-    tops.push(top);
-    top += height + SEPARATOR_HEIGHT;
-  }
-  return tops;
-}
-
 /** Keeps the chart as wide as its container; its height is the panes' sum. */
 function followWidth(
   setup: EngineSetup,
@@ -230,6 +208,13 @@ function followWidth(
 interface Showing {
   drawn: Drawn;
   content: ChartContent;
+}
+
+/** The last bar at or before the time: on a longer timeframe, the week or month holding it. */
+function barHolding(bars: Bar[], time: Time): Bar | undefined {
+  const times = bars.map((bar) => bar.time);
+  const index = lastIndexAtOrBefore(times, time);
+  return index === undefined ? undefined : bars[index];
 }
 
 /** Draws the content with the overlay on its bars, and reports every crosshair move as a hover. */
@@ -270,6 +255,15 @@ class LightweightEngine implements ChartEngine {
 
   onHover = (listener: (hover: Hover | null) => void): void => {
     this.listener = listener;
+  };
+
+  pointAt = (time: Time | null): void => {
+    const drawn = this.showing?.drawn;
+    if (!drawn) return;
+    const bar = time === null ? undefined : barHolding(drawn.bars, time);
+    if (bar) drawn.chart.setCrosshairPosition(bar.close, engineTime(bar.time), drawn.candles);
+    else drawn.chart.clearCrosshairPosition();
+    this.listener(bar ? { time: bar.time, cursorPrice: null } : null);
   };
 
   paneTops = (): number[] => (this.showing ? paneTops(this.showing.content) : []);

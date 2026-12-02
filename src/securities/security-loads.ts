@@ -3,6 +3,9 @@ import type { ChartInput } from '../host-contract';
 /** How many loaded inputs are kept for the life of the page (rule 5). */
 export const KEPT_INPUTS = 8;
 
+/** The loaded inputs kept for the page, by security id. */
+export type KeptInputs = Map<string, ChartInput>;
+
 /** How a request for a security ended. */
 export type LoadOutcome =
   | { status: 'loaded'; input: ChartInput }
@@ -19,11 +22,16 @@ function messageOf(error: unknown): string {
  * inputs are kept, the least recently shown dropped first.
  */
 export class SecurityLoads {
-  /** Insertion order is recency: the first key is the least recently shown. */
-  private readonly kept = new Map<string, ChartInput>();
   private latestRequest = 0;
 
-  constructor(private readonly load: (securityId: string) => Promise<ChartInput>) {}
+  /**
+   * `kept` may be shared by the cells of a grid, so a security one cell loaded shows at once in
+   * another. Its insertion order is recency: the first key is the least recently shown.
+   */
+  constructor(
+    private readonly load: (securityId: string) => Promise<ChartInput>,
+    private readonly kept: KeptInputs = new Map(),
+  ) {}
 
   async request(securityId: string): Promise<LoadOutcome> {
     const request = ++this.latestRequest;

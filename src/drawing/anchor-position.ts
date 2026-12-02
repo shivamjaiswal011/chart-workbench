@@ -11,7 +11,7 @@ export interface Timeline {
 }
 
 /** The index of the last bar at or before `time`, or undefined when `time` is before every bar. */
-function lastBarAtOrBefore(times: Time[], time: Time): number | undefined {
+export function lastIndexAtOrBefore(times: Time[], time: Time): number | undefined {
   let low = 0;
   let high = times.length - 1;
   while (low <= high) {
@@ -25,7 +25,7 @@ function lastBarAtOrBefore(times: Time[], time: Time): number | undefined {
 /** Where the anchor sits on the time axis, in bars, or undefined when the timeline can't hold it. */
 export function axisPosition(anchor: Anchor, timeline: Timeline): number | undefined {
   if (timeline.anchorBy === 'position') return Number(anchor.time) + anchor.barsPast;
-  const bar = lastBarAtOrBefore(timeline.times, anchor.time);
+  const bar = lastIndexAtOrBefore(timeline.times, anchor.time);
   if (bar === undefined) return undefined;
   return bar + (timeline.isWhereDrawn ? anchor.barsPast : 0);
 }

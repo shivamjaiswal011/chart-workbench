@@ -42,4 +42,4 @@ No secrets: the project reads none.
 </script>
 ```
 
-What goes in `timeframes` and `indicators` is in [the host contract](docs/algorithms/host-contract.md); `demo/sample-host.js` is a working example. So far: the chart, its drawing tools, its timeframe buttons, its Indicators menu, and for a host that gives `securities`, `load` and `startWith` in place of `chart`, a security picker (`sampleCatalogue` in the demo). The grid and saved layouts are the next increment ([docs](docs/README.md#increments)). Light or dark follows the host page's `color-scheme`.
+What goes in `timeframes` and `indicators` is in [the host contract](docs/algorithms/host-contract.md); `demo/sample-host.js` is a working example. So far: the chart, its drawing tools, its timeframe buttons, its Indicators menu, and for a host that gives `securities`, `load` and `startWith` in place of `chart`, a security picker, a grid of one, two or four charts, and saved layouts (`sampleCatalogue` in the demo). What is left is the first host's port ([docs](docs/README.md#increments)). Light or dark follows the host page's `color-scheme`.

@@ -1,6 +1,7 @@
 import type { Security } from '../host-contract';
 import { matchCount, matchingSecurities } from '../securities/security-search';
 import { button, element } from './controls';
+import { createPopover, openFrom } from './popover';
 
 /** The security button and the search list it opens (securities-grid-and-layouts.md, rule 1). */
 export interface SecurityPicker {
@@ -10,7 +11,6 @@ export interface SecurityPicker {
   showChosen: (security: Security) => void;
 }
 
-const GAP = 4;
 const HIGHLIGHT = 'cw-highlighted';
 
 function words(className: string, text: string): HTMLElement {
@@ -36,22 +36,6 @@ function searchField(): HTMLInputElement {
   return field;
 }
 
-/** The list opens in the browser's top layer, so it is placed by hand under its button. */
-function placeUnder(list: HTMLElement, opener: HTMLElement): void {
-  const box = opener.getBoundingClientRect();
-  const furthestLeft = window.innerWidth - list.offsetWidth - GAP;
-  list.style.left = `${Math.max(GAP, Math.min(box.left, furthestLeft))}px`;
-  list.style.top = `${box.bottom + GAP}px`;
-}
-
-function listElement(children: HTMLElement[]): HTMLElement {
-  const list = element('div', 'cw-menu');
-  list.setAttribute('popover', 'auto');
-  list.setAttribute('aria-label', 'Securities');
-  list.append(...children);
-  return list;
-}
-
 /** The button with its list: typing filters, the arrows move the highlight, Enter takes it. */
 class Picker implements SecurityPicker {
   readonly element = element('div', 'cw-menu-holder');
@@ -62,7 +46,7 @@ class Picker implements SecurityPicker {
   private readonly search = searchField();
   private readonly rows = element('div', 'cw-menu-rows');
   private readonly count = element('div', 'cw-menu-empty');
-  private readonly list = listElement([this.search, this.rows, this.count]);
+  private readonly list = createPopover('Securities', [this.search, this.rows, this.count]);
   private shown: Security[] = [];
   private highlighted = 0;
 
@@ -71,7 +55,7 @@ class Picker implements SecurityPicker {
     private readonly onPick: (security: Security) => void,
   ) {
     // With one security there is nothing to pick: the button names it and doesn't open.
-    if (securities.length > 1) this.opener.popoverTargetElement = this.list;
+    if (securities.length > 1) openFrom(this.opener, this.list);
     this.list.addEventListener('toggle', this.opened);
     this.list.addEventListener('keydown', this.onKey);
     this.search.addEventListener('input', () => this.render());
@@ -85,15 +69,12 @@ class Picker implements SecurityPicker {
 
   private opened = (): void => {
     if (!this.list.matches(':popover-open')) return;
-    placeUnder(this.list, this.opener);
     this.search.value = '';
     this.render();
     this.search.focus();
   };
 
   private onKey = (event: KeyboardEvent): void => {
-    // The chart's own keys (Escape, Delete, undo) must not act while the reader is in the list.
-    event.stopPropagation();
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) this.highlight(this.highlighted + step);
     else if (event.key === 'Enter') this.pick(this.shown[this.highlighted]);

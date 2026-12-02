@@ -6,6 +6,7 @@ import {
 } from '../chart/indicator-set';
 import type { Indicator, Timeframe } from '../host-contract';
 import { button, element } from './controls';
+import { createPopover, openFrom } from './popover';
 
 /** What the menu's ticks and reasons are read from. */
 export interface MenuContext {
@@ -28,7 +29,6 @@ const BUTTON_SPEC = {
   icon: 'indicators',
   text: 'Indicators',
 };
-const GAP = 4;
 
 function text(tag: string, className: string, words: string): HTMLElement {
   const created = element(tag, className);
@@ -74,24 +74,6 @@ function searchField(): HTMLInputElement {
   return field;
 }
 
-/** The list opens in the browser's top layer, so it is placed by hand under its button. */
-function placeUnder(list: HTMLElement, opener: HTMLElement): void {
-  const box = opener.getBoundingClientRect();
-  const furthestLeft = window.innerWidth - list.offsetWidth - GAP;
-  list.style.left = `${Math.max(GAP, Math.min(box.left, furthestLeft))}px`;
-  list.style.top = `${box.bottom + GAP}px`;
-}
-
-function listElement(search: HTMLInputElement, rows: HTMLElement): HTMLElement {
-  const list = element('div', 'cw-menu');
-  list.setAttribute('popover', 'auto');
-  list.setAttribute('aria-label', 'Indicators');
-  list.append(search, rows);
-  // The chart's own keys (Escape, Delete, undo) must not act while the reader is in the list.
-  list.addEventListener('keydown', (event) => event.stopPropagation());
-  return list;
-}
-
 /** The button with its list; the list is redrawn whenever the set, the timeframe or the search changes. */
 class Menu implements IndicatorsMenu {
   readonly element = element('div', 'cw-menu-holder');
@@ -103,10 +85,9 @@ class Menu implements IndicatorsMenu {
     private readonly indicators: Indicator[],
     private readonly onToggle: (id: string) => void,
   ) {
-    const list = listElement(this.search, this.rows);
+    const list = createPopover('Indicators', [this.search, this.rows]);
     const opener = button(BUTTON_SPEC, () => {});
-    opener.popoverTargetElement = list;
-    list.addEventListener('toggle', () => placeUnder(list, opener));
+    openFrom(opener, list);
     this.search.addEventListener('input', () => this.render());
     this.element.hidden = indicators.length === 0;
     this.element.append(opener, list);

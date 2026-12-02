@@ -119,8 +119,12 @@ export interface LegendSetup {
   actions: LegendActions;
 }
 
-/** The legends laid over a chart's panes, following the hovered bar; the latest bar when none is. */
-export function attachLegends({ layer, engine, state, colourOf, actions }: LegendSetup): void {
+/**
+ * The legends laid over a chart's panes. Returns what redraws them for a hovered bar, or for
+ * the latest bar when none is hovered.
+ */
+export function createLegends(setup: LegendSetup): (hover: Hover | null) => void {
+  const { layer, engine, state, colourOf, actions } = setup;
   const barAt = new Map<Time, Bar>(state.timeframe.bars.map((bar) => [bar.time, bar]));
   const latest = state.timeframe.bars.at(-1);
   let views: LegendView[] = [];
@@ -133,8 +137,8 @@ export function attachLegends({ layer, engine, state, colourOf, actions }: Legen
     const tops = engine.paneTops();
     views.forEach((view, pane) => placeAndRender(view, tops[pane] ?? 0, rows[pane] ?? []));
   };
-  engine.onHover(render);
   render(null);
+  return render;
 }
 
 const LEGEND_INSET = 4;

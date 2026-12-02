@@ -583,3 +583,138 @@
 .cw-placeholder {
   height: var(--cw-price-pane-height);
 }
+
+/* --- a catalogue host's grid: one shared top bar and tool rail over the cells --- */
+.cw-grid-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--cw-space);
+  padding-right: calc(var(--cw-space) * 2);
+  background: var(--cw-chrome);
+  border-bottom: var(--cw-line-thin) solid var(--cw-line);
+}
+
+.cw-bar-hosts {
+  flex: 1;
+  min-width: 0;
+}
+
+/* In the shared bar the grid draws the bar's edge, not each cell's slot. */
+.cw-grid-bar .cw-top-bar-slot {
+  border-bottom: 0;
+}
+
+.cw-host[hidden] {
+  display: none;
+}
+
+.cw-grid-body {
+  display: flex;
+}
+
+.cw-rail-hosts,
+.cw-rail-hosts .cw-host,
+.cw-rail-hosts .cw-rail-slot {
+  display: flex;
+}
+
+.cw-rail-hosts .cw-host[hidden] {
+  display: none;
+}
+
+.cw-cells {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cw-cells[data-grid='side-by-side'],
+.cw-cells[data-grid='four'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Several charts share the height one had, so each pane is shorter. */
+.cw-cells[data-grid='stacked'],
+.cw-cells[data-grid='four'] {
+  --cw-price-pane-height: 200px;
+  --cw-volume-pane-height: 56px;
+  --cw-pane-height: 72px;
+}
+
+.cw-cell {
+  position: relative;
+  min-width: 0;
+  border: var(--cw-active-border) solid transparent;
+}
+
+.cw-cells:not([data-grid='one']) .cw-cell {
+  border-color: var(--cw-line);
+}
+
+.cw-cells:not([data-grid='one']) .cw-cell.cw-active {
+  border-color: var(--cw-action);
+}
+
+.cw-cell.cw-loading .cw-body {
+  opacity: var(--cw-dimmed-opacity);
+}
+
+.cw-grid-choices {
+  display: flex;
+  gap: var(--cw-space);
+}
+
+.cw-menu:has(.cw-grid-choices) {
+  width: auto;
+}
+
+/* --- the saved layouts list --- */
+.cw-layout-current {
+  max-width: calc(var(--cw-control-height) * 5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cw-layout-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cw-space);
+  min-height: var(--cw-control-height);
+  margin-bottom: var(--cw-space);
+}
+
+.cw-layout-open {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cw-layout-question {
+  flex: 1;
+}
+
+.cw-layout-row .cw-menu-search {
+  flex: 1;
+  width: auto;
+}
+
+.cw-menu-rule {
+  margin: calc(var(--cw-space) * 2) 0;
+  border: 0;
+  border-top: var(--cw-line-thin) solid var(--cw-line);
+}
+
+/* A narrow container shows the active chart only, and no grid button (rule 12). */
+@container (max-width: 599px) {
+  .cw-grid-holder,
+  .cw-cell:not(.cw-active) {
+    display: none;
+  }
+
+  .cw-cells[data-grid] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
