@@ -20,7 +20,10 @@ export interface Bar {
 /** One set of bars under a label; the library never builds one from another (P1). */
 export interface Timeframe {
   id: string;
+  /** The timeframe's name in words: "Daily". */
   label: string;
+  /** What its button shows where room is short: "D". The label when left out. */
+  shortLabel?: string;
   bars: Bar[];
 }
 

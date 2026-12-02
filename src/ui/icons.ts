@@ -1,7 +1,8 @@
 /** The library's own icons: 16 px, 1.5 px stroke, drawn as the shape each tool makes (design.md, "Shapes"). */
 const PATHS: Record<string, string> = {
-  'trend-line': '<path d="M2 13 14 3"/>',
-  segment: '<path d="M4 11 12 5"/><circle cx="3" cy="12" r="1.5"/><circle cx="13" cy="4" r="1.5"/>',
+  'trend-line':
+    '<path d="M4 11 12 5"/><circle cx="3" cy="12" r="1.5"/><circle cx="13" cy="4" r="1.5"/>',
+  ray: '<path d="M4.5 10.5 15 2"/><circle cx="3.5" cy="11.5" r="1.5"/>',
   'horizontal-line': '<path d="M1 8h14"/>',
   'horizontal-ray': '<path d="M5 8h10"/><circle cx="3.5" cy="8" r="1.5"/>',
   'vertical-line': '<path d="M8 1v14"/>',
@@ -10,7 +11,8 @@ const PATHS: Record<string, string> = {
   'fibonacci-retracement': '<path d="M2 3h12M2 7h12M2 10h12M2 13h12"/>',
   position:
     '<rect x="3" y="2" width="10" height="7"/><rect x="3" y="9" width="10" height="5" stroke-dasharray="2 2"/>',
-  measure: '<path d="M2 13 14 3" stroke-dasharray="2 2"/><path d="M11 3h3v3"/>',
+  measure:
+    '<rect x="2" y="3" width="12" height="10" stroke-dasharray="2 2"/><path d="M8 11V5M6 7l2-2 2 2"/>',
   'text-note': '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
   hide: '<path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/>',
   trash: '<path d="M3 4h10M6 4V2h4v2M4.5 4l.5 10h6l.5-10"/>',

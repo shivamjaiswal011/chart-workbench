@@ -8,7 +8,7 @@ import { EMPTY_HISTORY } from './history';
 import { labelSizer, paintScene, type DrawingLook } from './paint';
 import { pointerDown, pointerMove, pointerUp, type OnFinished } from './pointer';
 import type { SceneAxis } from './scene';
-import { currentScene, type Session } from './session';
+import { cancel, currentScene, type Session } from './session';
 import { keep, onKey } from './session-actions';
 import { createControls, showState, type Controls } from './session-controls';
 
@@ -20,11 +20,20 @@ export interface DrawingLayerSetup {
   stage: HTMLElement;
   chart: HTMLElement;
   pane: PricePane;
-  axis: SceneAxis;
-  bars: Bar[];
   store: DrawingStore;
   colourOf: ColourOf;
 }
+
+/** The drawing tools on a chart. */
+export interface DrawingLayer {
+  /** Places the drawings on a timeframe's bars; whatever was half done is dropped. */
+  showTimeline: (axis: SceneAxis, bars: Bar[]) => void;
+  /** Takes the layer's listeners off. */
+  detach: () => void;
+}
+
+/** Before the first timeframe is shown there are no bars to draw on. */
+const NO_TIMELINE: SceneAxis = { times: [], anchorBy: 'time', timeframe: '' };
 
 const TEXT_NOTE = 'text-note';
 
@@ -40,9 +49,10 @@ function drawingLook(root: HTMLElement, colourOf: ColourOf): DrawingLook {
 
 function newSession(setup: DrawingLayerSetup, refresh: () => void): Session {
   const look = drawingLook(setup.root, setup.colourOf);
-  const { pane, axis, bars, store } = setup;
+  const { pane, store } = setup;
+  const timeline = { axis: NO_TIMELINE, bars: [] };
   return {
-    setup: { pane, axis, bars, store, look, sizeOf: labelSizer(look), refresh },
+    setup: { pane, ...timeline, store, look, sizeOf: labelSizer(look), refresh },
     state: { drawings: store.read(), history: EMPTY_HISTORY },
     placing: null,
     cursor: null,
@@ -111,26 +121,36 @@ function mountControls(setup: DrawingLayerSetup, controls: Controls, textEntry: 
   setup.stage.append(controls.drawingBar.element, textEntry.element);
 }
 
-/**
- * Puts the drawing tools on a chart: the top bar, the rail, the drawing bar and the drawings
- * themselves. Returns what takes its listeners off again.
- */
-export function attachDrawingLayer(setup: DrawingLayerSetup): () => void {
+function paintWith(session: Session): (context: CanvasRenderingContext2D) => void {
+  return (context) => {
+    const painting = { items: currentScene(session), selectedId: session.selectedId };
+    paintScene(context, painting, session.setup.look);
+  };
+}
+
+/** Moves the session onto another timeframe's bars, dropping whatever was half done. */
+function showTimeline(session: Session, axis: SceneAxis, bars: Bar[]): void {
+  Object.assign(session.setup, { axis, bars });
+  cancel(session);
+}
+
+/** Puts the drawing tools on a chart: the top bar, the rail, the drawing bar and the drawings themselves. */
+export function attachDrawingLayer(setup: DrawingLayerSetup): DrawingLayer {
   const mounted: { controls?: Controls } = {};
   const refresh = () => mounted.controls && showState(session, mounted.controls, setup.root);
   const session = newSession(setup, refresh);
   const controls = (mounted.controls = createControls(session, setup));
   const textEntry = createTextEntry();
   mountControls(setup, controls, textEntry);
-  setup.pane.setOverlay((context) => {
-    const painting = { items: currentScene(session), selectedId: session.selectedId };
-    paintScene(context, painting, session.setup.look);
-  });
+  setup.pane.setOverlay(paintWith(session));
   const listening = new AbortController();
   listenToPointer(session, setup, {
     onFinished: finisher(session, textEntry),
     signal: listening.signal,
   });
   refresh();
-  return () => listening.abort();
+  return {
+    showTimeline: (axis, bars) => showTimeline(session, axis, bars),
+    detach: () => listening.abort(),
+  };
 }

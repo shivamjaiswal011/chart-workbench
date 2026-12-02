@@ -15,16 +15,26 @@ export interface TopBar {
   showMagnet: (on: boolean) => void;
 }
 
-const MAGNET_LABEL = 'Magnet: a click near a bar’s high or low lands on it';
 const DRAW_SPEC = {
   className: 'cw-button cw-draw-button',
   label: 'Drawing tools',
   icon: 'draw',
   text: 'Draw',
 };
-const UNDO_SPEC = { className: 'cw-button', label: 'Undo', icon: 'undo' };
-const REDO_SPEC = { className: 'cw-button', label: 'Redo', icon: 'redo' };
-const MAGNET_SPEC = { className: 'cw-button', label: MAGNET_LABEL, icon: 'magnet', text: 'Magnet' };
+const UNDO_SPEC = { className: 'cw-button', label: 'Undo', hint: 'Ctrl or ⌘ Z', icon: 'undo' };
+const REDO_SPEC = {
+  className: 'cw-button',
+  label: 'Redo',
+  hint: 'Ctrl or ⌘ Shift Z',
+  icon: 'redo',
+};
+const MAGNET_SPEC = {
+  className: 'cw-button',
+  label: 'Magnet',
+  hint: 'A click near a bar’s high or low lands on it',
+  icon: 'magnet',
+  text: 'Magnet',
+};
 
 function barElement(children: HTMLElement[]): HTMLElement {
   const bar = element('div', 'cw-top-bar');

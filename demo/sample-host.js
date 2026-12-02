@@ -81,7 +81,9 @@ function quadrantPlots(bars) {
 }
 
 function ownershipPlots(bars) {
-  const held = (start, drift) => bars.map((bar, index) => ({ time: bar.time, value: start + Math.floor(index / 62) * drift }));
+  // A filing every quarter: the value holds until the next one, whatever the bars' length.
+  const quarter = (day) => Math.floor((new Date(`${day}T00:00:00Z`) - START) / (91 * DAY_MS));
+  const held = (start, drift) => bars.map((bar) => ({ time: bar.time, value: start + quarter(bar.time) * drift }));
   return [
     { kind: 'line', name: 'FII', colour: 'series-blue', stepped: true, points: held(39.4, -0.8) },
     { kind: 'line', name: 'DII', colour: 'series-orange', stepped: true, points: held(41.2, 0.6) },
@@ -94,22 +96,54 @@ function reversalPlots(bars) {
   return [{ kind: 'dots', marks }];
 }
 
+// Weekly and monthly bars are the host's to build (P1): here, by calendar week and month.
+function groupedBars(bars, keyOf) {
+  const groups = new Map();
+  for (const bar of bars) groups.set(keyOf(bar.time), [...(groups.get(keyOf(bar.time)) ?? []), bar]);
+  return [...groups.values()].map((sessions) => ({
+    time: sessions[0].time,
+    open: sessions[0].open,
+    high: Math.max(...sessions.map((bar) => bar.high)),
+    low: Math.min(...sessions.map((bar) => bar.low)),
+    close: sessions.at(-1).close,
+    volume: sessions.reduce((sum, bar) => sum + bar.volume, 0),
+  }));
+}
+
+function weekOf(day) {
+  const date = new Date(`${day}T00:00:00Z`);
+  const monday = date.getTime() - ((date.getUTCDay() + 6) % 7) * DAY_MS;
+  return new Date(monday).toISOString().slice(0, 10);
+}
+
+const monthOf = (day) => day.slice(0, 7);
+
 function sampleHost() {
   const bars = dailyBars();
+  const weekly = groupedBars(bars, weekOf);
+  const monthly = groupedBars(bars, monthOf);
   const indicator = (id, name, family, placement, plots) => ({ id, name, family, placement, shownAtStart: true, plots: { D: plots } });
   const average = [{ kind: 'line', name: '', colour: 'series-violet', points: movingAverage(bars, 50) }];
   const cutoff = [{ kind: 'arrows', marks: [{ time: bars[260].time, side: 'above', text: 'Cutoff' }] }];
+  // As in the first host: only ownership has a weekly and a monthly reading.
+  const ownership = indicator('ownership', 'FII and DII', 'Ownership', 'pane', ownershipPlots(bars));
+  ownership.plots.W = ownershipPlots(weekly);
+  ownership.plots.M = ownershipPlots(monthly);
   return {
     storageKey: 'demo',
     chart: {
-      timeframes: [{ id: 'D', label: 'Daily', bars }],
+      timeframes: [
+        { id: 'D', label: 'Daily', shortLabel: 'D', bars },
+        { id: 'W', label: 'Weekly', shortLabel: 'W', bars: weekly },
+        { id: 'M', label: 'Monthly', shortLabel: 'M', bars: monthly },
+      ],
       indicators: [
         indicator('average', '50-session average', 'On the price', 'price', average),
         indicator('reversals', 'Reversal days', 'On the price', 'price', reversalPlots(bars)),
         indicator('cutoff', 'Drill cutoff', 'On the price', 'price', cutoff),
         indicator('delivery', 'Delivery against its year', 'Delivery', 'pane', deliveryPlots(bars)),
         indicator('quadrant', 'OI quadrant', 'Futures', 'pane', quadrantPlots(bars)),
-        indicator('ownership', 'FII and DII', 'Ownership', 'pane', ownershipPlots(bars)),
+        ownership,
       ],
     },
   };

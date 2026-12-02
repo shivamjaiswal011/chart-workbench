@@ -27,7 +27,8 @@ Each is looked at in Chrome on the demo page before the next starts.
 | 1 | Project, the drawing model and the eleven tools' geometry, tested without a browser | Built and reviewed 2026-12-02 (`clean-code-review`, `break-it`); nothing committed |
 | 2 | The chart on v5: price, volume, panes, crosshair legend; demo page | Built 2026-12-02 for a fixed host (55 tests; looked at in Chrome at 1440 and 390 wide, light and dark, with the empty, bad-input and hidden-dates cases); reviewed the same day (`clean-code-review`, `break-it`, `ui-review`; 66 tests after the fixes); nothing committed |
 | 3 | Drawing on the chart: tool rail, select, drag, restyle, lock, hide, delete, undo and redo, magnet | Built and reviewed 2026-12-02 (`clean-code-review`, `break-it`, `ui-review`; 84 tests after the fixes). Every tool placed in Chrome; touch not tried (no touch device). Nothing committed |
-| 4 | Timeframe buttons; drawings carry across | To build |
+| 4 | Timeframe buttons; drawings carry across | Built 2026-12-02. Attacked in Chrome (a switch in the middle of placing and of dragging, twelve fast switches, a reload) and looked at in light and dark; the full `clean-code-review`, `break-it` and `ui-review` write-ups were not done for it |
+| 4a | From the owner's first try (2026-12-02): the tools made to look and be named as TradingView's (measure as a box with price and time, trend line and ray, Fibonacci and position labels, a channel's midline), and a tooltip on every control | Built 2026-12-02 (94 tests); each tool placed and each tooltip case tried in Chrome, light and dark and on a 390 px container |
 | 5 | Indicators menu, legend rows, several panes | To build |
 | 6 | Security picker: search, load from the host, loading and error states, drawings per security | To build |
 | 7 | The grid (1, 2, 4 charts, one active) and saved layouts | To build |

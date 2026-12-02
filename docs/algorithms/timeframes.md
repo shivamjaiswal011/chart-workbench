@@ -1,6 +1,6 @@
 # Timeframes: switching bars in the chart, and where a drawing sits on each
 
-Status: draft for review. To build in increment 4; the anchor mapping is built 2026-12-02 (`src/drawing/anchor-position.ts`).
+Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `src/chart-stage.ts`, `src/ui/timeframe-bar.ts`, `src/drawing/anchor-position.ts`): rules 1 to 6. Rule 7's greyed legend row waits for increment 5; until then an indicator with no plots on the chosen timeframe is simply not shown. Its reviews haven't run.
 
 ## Inputs
 - The host's timeframes, in the order to show them: `{ id, label, bars }` (P1: the library builds none of them). Bars are in time order with unique times.
@@ -8,8 +8,8 @@ Status: draft for review. To build in increment 4; the anchor mapping is built 2
 - A drawing's anchors ([drawings](drawings.md#inputs)).
 
 ## Rules
-1. **The buttons** list the timeframes by label. One is always chosen: the one remembered under the host's key if it still exists, else the first.
-2. **A switch** replaces the bars of the price and volume panes, redraws each shown indicator from its plots for that timeframe, and fits the view to the new bars. Zoom doesn't carry over: a bar range on one timeframe means nothing on another.
+1. **The buttons** list the timeframes, each showing its `shortLabel` ("D") where the host gives one, else its label, with the label as its name. One is always chosen: the one remembered under the host's key (`chart-workbench:view:<host key>`) if the host still sends it with bars, else the first that has bars. A timeframe with no bars has a disabled button; if none has bars the chart says so and draws nothing.
+2. **A switch** drops a drawing half placed or half dragged, replaces the bars of the price and volume panes, redraws each shown indicator from its plots for that timeframe, and fits the view to the new bars. Zoom doesn't carry over: a bar range on one timeframe means nothing on another.
 3. **An anchor's bar, by time**: the last bar whose time is at or before the anchor's time. On the timeframe the drawing was made on, that is its own bar; on a longer one, the week or month that holds it. Its position on the axis is that bar's index plus `barsPast`.
 4. **An anchor before the first bar** has no bar: the drawing isn't painted on that timeframe.
 5. **`barsPast`** is kept only on the timeframe the drawing was made on; on any other it counts as 0, because five daily bars past the end aren't five weekly ones.
@@ -18,10 +18,10 @@ Status: draft for review. To build in increment 4; the anchor mapping is built 2
 
 ## Edge cases
 - One timeframe: no buttons are shown.
-- A timeframe with no bars: its button is disabled.
 - Times as dates compare as text (`YYYY-MM-DD` sorts in date order); numeric times compare as numbers. A host must not mix the two across its timeframes.
 
 ## Tests
+- The chosen timeframe: remembered, first, skipping one with no bars, none; the memory under its key, with no key, with no storage, unreadable (`timeframe-choice.test.ts`).
 - A daily anchor on a Wednesday lands on its week's bar (dated Monday) and its month's bar.
 - An anchor dated before the first bar has no position.
 - An anchor past the end keeps `barsPast` on its own timeframe and loses it on another.

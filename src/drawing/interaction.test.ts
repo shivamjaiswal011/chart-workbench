@@ -5,7 +5,7 @@ import { DEFAULT_STYLE, type Anchor, type Drawing } from './model';
 import { afterClick, previewAnchors, type Placing } from './placement';
 import { scene, type PaneGeometry, type SceneAxis } from './scene';
 import { POSITION } from './tools/position';
-import { TREND_LINE, HORIZONTAL_LINE } from './tools/lines';
+import { HORIZONTAL_LINE, RAY, TREND_LINE } from './tools/lines';
 
 const TIMES = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'];
 const DAILY: Timeline = { times: TIMES, anchorBy: 'time', isWhereDrawn: true };
@@ -53,7 +53,7 @@ describe('placing a drawing', () => {
   });
 
   it("refuses a click the tool's rule forbids, leaving the placing as it was", () => {
-    const started: Placing = { ...placing(TREND_LINE), clicked: [at('2026-11-02', 100)] };
+    const started: Placing = { ...placing(RAY), clicked: [at('2026-11-02', 100)] };
     expect(afterClick(started, at('2026-11-02', 130), DAILY)).toEqual({ kind: 'refused' });
   });
 
@@ -112,7 +112,7 @@ describe('editing a drawing', () => {
 describe('the scene', () => {
   it('places each drawing by its anchors and gives its handles', () => {
     const [item] = scene([drawing()], AXIS, PANE);
-    expect(item?.handles).toEqual([
+    expect(item?.handles.map(({ bar, price, x, y }) => ({ bar, price, x, y }))).toEqual([
       { bar: 0, price: 100, x: 0, y: 200 },
       { bar: 2, price: 120, x: 20, y: 180 },
     ]);
@@ -127,7 +127,7 @@ describe('the scene', () => {
 
   it('places a daily drawing on the bar holding its date on a longer timeframe', () => {
     const weekly: SceneAxis = { times: ['2026-11-02'], anchorBy: 'time', timeframe: 'W' };
-    const [item] = scene([drawing({ tool: 'segment' })], weekly, PANE);
+    const [item] = scene([drawing()], weekly, PANE);
     expect(item?.handles.map((handle) => handle.bar)).toEqual([0, 0]);
   });
 });

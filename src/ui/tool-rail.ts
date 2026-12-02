@@ -21,7 +21,8 @@ function toolButtons(actions: RailActions): Map<string, HTMLButtonElement> {
   const entries = TOOLS.map((tool) => {
     const spec = {
       className: 'cw-rail-button',
-      label: `${tool.label}. ${tool.hint}`,
+      label: tool.label,
+      hint: tool.hint,
       icon: tool.id,
     };
     return [tool.id, button(spec, () => actions.armTool(tool.id))] as const;
@@ -55,6 +56,7 @@ function deleteConfirm(onDelete: () => void): { box: HTMLElement; ask: (count: n
 const HIDE_SPEC = {
   className: 'cw-rail-button cw-rail-apart',
   label: 'Hide all drawings',
+  hint: 'Click again to show them',
   icon: 'hide',
 };
 const CLEAR_SPEC = { className: 'cw-rail-button', label: 'Delete all drawings', icon: 'trash' };

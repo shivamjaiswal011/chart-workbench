@@ -65,4 +65,6 @@
   --cw-layer-controls: 4;
   --cw-focus-ring: 2px;
   --cw-drawing-bar-top: 44px;
+  --cw-tooltip-width: 220px;
+  --cw-layer-tooltip: 5;
 }

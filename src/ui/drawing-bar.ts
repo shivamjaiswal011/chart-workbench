@@ -66,7 +66,12 @@ function styleButton(label: string, sampleClass: string, onPick: () => void): HT
   return created;
 }
 
-const LOCK_SPEC = { className: 'cw-mini', label: 'Lock: no moving or deleting', icon: 'lock' };
+const LOCK_SPEC = {
+  className: 'cw-mini',
+  label: 'Lock',
+  hint: 'No moving or deleting',
+  icon: 'lock',
+};
 const REMOVE_SPEC = { className: 'cw-mini', label: 'Delete this drawing', icon: 'trash' };
 const DASHES = Object.keys(DASH_LABELS) as Dash[];
 

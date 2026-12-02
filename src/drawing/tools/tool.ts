@@ -1,4 +1,4 @@
-import type { Anchor } from '../model';
+import type { Anchor, Time } from '../model';
 import type { Point } from '../geometry';
 import type { Shape } from '../shapes';
 
@@ -10,7 +10,10 @@ export interface AxisPoint {
 }
 
 /** An anchor with where it falls on the screen as well. */
-export interface PlacedAnchor extends Point, AxisPoint {}
+export interface PlacedAnchor extends Point, AxisPoint {
+  /** The anchor's own time, where a tool reads it (a measure's calendar days). */
+  time?: Time;
+}
 
 /** The price pane as a tool's rule sees it. */
 export interface PaneView {

@@ -25,13 +25,13 @@
   <script>
     const host = sampleHost();
     const query = new URLSearchParams(location.search);
-    if (query.has('bad')) host.chart.timeframes[0].bars[3].close = Number.NaN;
-    if (query.has('empty')) host.chart.timeframes[0].bars = [];
+    const daily = host.chart.timeframes[0];
+    if (query.has('bad')) daily.bars[3].close = Number.NaN;
+    if (query.has('empty')) host.chart.timeframes.forEach((timeframe) => { timeframe.bars = []; });
     if (query.has('blind')) {
-      host.timeLabels = 'barNumbers';
-      host.anchorBy = 'position';
-      host.storageKey = 'demo-blind';
-      host.chart.timeframes[0].bars.forEach((bar, index) => { bar.time = index + 1; });
+      Object.assign(host, { timeLabels: 'barNumbers', anchorBy: 'position', storageKey: 'demo-blind' });
+      daily.bars.forEach((bar, index) => { bar.time = index + 1; });
+      host.chart.timeframes = [daily];
       host.chart.indicators = [];
     }
     window.workbench = ChartWorkbench.create(document.getElementById('chart'), host);

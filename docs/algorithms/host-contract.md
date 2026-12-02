@@ -1,6 +1,6 @@
 # Host contract: what a host gives the workbench
 
-Status: draft for review. Built 2026-12-02 for a fixed host on its first timeframe (`src/host-contract.ts`, `src/validate-chart-input.ts`, `src/workbench.ts`): the chart input, every plot kind, rule 4, and indicators marked `shownAtStart`. Not built: the remembered indicator set (rule 2, increment 5), a catalogue host (increment 6).
+Status: draft for review. Built 2026-12-02 for a fixed host on any of its timeframes (`src/host-contract.ts`, `src/validate-chart-input.ts`, `src/workbench.ts`): the chart input, every plot kind, rule 4, and indicators marked `shownAtStart`. Not built: the remembered indicator set (rule 2, increment 5), a catalogue host (increment 6).
 
 ## Inputs
 `ChartWorkbench.create(container, host)`. A host is one of two kinds ([ADR-0002](../decisions/0002-securities-grid-and-saved-layouts.md)):
@@ -12,7 +12,7 @@ Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timef
 
 | Field | Shape | Meaning |
 |---|---|---|
-| `timeframes` | `[{ id, label, bars }]` | At least one. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
+| `timeframes` | `[{ id, label, shortLabel, bars }]` | At least one. `shortLabel` is optional: what the timeframe's button shows ("D") in place of its label. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
 | `indicators` | `[{ id, name, family, placement, shownAtStart, plots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none |
 | `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
 | `timeLabels` | `dates` or `barNumbers` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates |

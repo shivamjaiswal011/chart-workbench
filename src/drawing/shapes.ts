@@ -59,3 +59,17 @@ export function centredLabel(at: Point, text: string, tone: Tone): LabelShape {
 export function boxCorners(first: Point, second: Point): Point[] {
   return [first, { x: second.x, y: first.y }, second, { x: first.x, y: second.y }];
 }
+
+const ARROW_HEAD = 5;
+
+/** A line from `from` to `to` with a head at `to`; too short for a head, it is a plain line. */
+export function arrow(from: Point, to: Point, tone: Tone): LineShape[] {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  if (length < ARROW_HEAD * 2) return [line(from, to, tone)];
+  const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+  const back = { x: to.x - along.x * ARROW_HEAD, y: to.y - along.y * ARROW_HEAD };
+  const across = { x: -along.y * ARROW_HEAD, y: along.x * ARROW_HEAD };
+  const left = { x: back.x + across.x, y: back.y + across.y };
+  const right = { x: back.x - across.x, y: back.y - across.y };
+  return [line(from, to, tone), line(left, to, tone), line(right, to, tone)];
+}

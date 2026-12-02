@@ -1,4 +1,7 @@
-import { band, boxCorners, line, type Shape } from '../shapes';
+import type { Point } from '../geometry';
+import { band, boxCorners, dashedLine, line, type Shape } from '../shapes';
+
+const midway = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 import { anchorAt, areOnDifferentBars, spanAnArea, type Placement, type Tool } from './tool';
 
 function rectangleShapes(placement: Placement): Shape[] {
@@ -19,6 +22,7 @@ function parallelChannelShapes(placement: Placement): Shape[] {
     band([start, end, parallelEnd, parallelStart]),
     line(start, end),
     line(parallelStart, parallelEnd),
+    dashedLine(midway(start, parallelStart), midway(end, parallelEnd), 'style'),
   ];
 }
 

@@ -1,19 +1,12 @@
-import {
-  attachLegends,
-  chartContent,
-  engineTheme,
-  shownAtStart,
-  type ChartState,
-} from './chart/chart-view';
-import { createLightweightEngine } from './engine/lightweight-engine';
-import type { FixedHost } from './host-contract';
-import type { ChartEngine } from './engine/chart-engine';
-import { colourResolver, type ColourOf } from './theme';
-import { attachDrawingLayer } from './drawing/drawing-layer';
-import { pageDrawingStore } from './drawing/drawing-store';
-import type { SceneAxis } from './drawing/scene';
+import { chosenTimeframe, timeframeMemory } from './chart/timeframe-choice';
+import { createStage } from './chart-stage';
+import type { ChartInput, FixedHost, Timeframe } from './host-contract';
+import { pageStorage } from './page-storage';
 import styles from './styles.css';
 import tokens from './tokens.css';
+import { element } from './ui/controls';
+import { createTimeframeBar } from './ui/timeframe-bar';
+import { attachTooltips } from './ui/tooltip';
 import { assertChartInput } from './validate-chart-input';
 
 /** A workbench on a page; `destroy` removes it and frees the chart. */
@@ -31,101 +24,15 @@ function ensureStyles(): void {
   document.head.append(style);
 }
 
-function child(parent: HTMLElement, className: string): HTMLElement {
-  const element = document.createElement('div');
-  element.className = className;
-  return parent.appendChild(element);
-}
-
 function showMessage(root: HTMLElement, message: string): void {
-  const box = child(root, 'cw-message');
+  const box = root.appendChild(element('div', 'cw-message'));
   box.setAttribute('role', 'status');
   box.textContent = message;
 }
 
-/** The page regions of one workbench: the top bar, the tool rail, and the stage the chart sits on. */
-interface Regions {
-  root: HTMLElement;
-  topBarSlot: HTMLElement;
-  railSlot: HTMLElement;
-  stage: HTMLElement;
-}
-
-function regions(root: HTMLElement): Regions {
-  const topBarSlot = child(root, 'cw-top-bar-slot');
-  const body = child(root, 'cw-body');
-  return {
-    root,
-    topBarSlot,
-    railSlot: child(body, 'cw-rail-slot'),
-    stage: child(body, 'cw-stage'),
-  };
-}
-
-/** The shown timeframe as drawings are anchored on it. */
-function sceneAxis(state: ChartState, host: FixedHost): SceneAxis {
-  const { bars, id: timeframe } = state.timeframe;
-  return { times: bars.map((bar) => bar.time), anchorBy: host.anchorBy ?? 'time', timeframe };
-}
-
-/** What a chart is drawn with: its state and the resolver for its colours. */
-interface Drawing {
-  state: ChartState;
-  colourOf: ColourOf;
-}
-
-function shownEngine(
-  root: HTMLElement,
-  chart: HTMLElement,
-  { state, colourOf }: Drawing,
-): ChartEngine {
-  const theme = engineTheme(root, colourOf);
-  const engine = createLightweightEngine({ container: chart, theme, timeLabels: state.timeLabels });
-  engine.show(chartContent(state, root, colourOf));
-  return engine;
-}
-
-/** A chart that has been drawn on its stage, ready for what is laid over it. */
-interface DrawnChart {
-  page: Regions;
-  chart: HTMLElement;
-  engine: ChartEngine;
-  colourOf: ColourOf;
-}
-
-/** Lays the drawing tools over the chart; returns what takes them off. */
-function attachDrawings(drawn: DrawnChart, state: ChartState, host: FixedHost): () => void {
-  const { page, chart, engine, colourOf } = drawn;
-  const drawingOn = {
-    chart,
-    pane: engine.pricePane,
-    axis: sceneAxis(state, host),
-    bars: state.timeframe.bars,
-  };
-  const store = pageDrawingStore(host.storageKey);
-  return attachDrawingLayer({ ...page, ...drawingOn, store, colourOf });
-}
-
-function drawChart(root: HTMLElement, state: ChartState, host: FixedHost): () => void {
-  if (state.timeframe.bars.length === 0) {
-    showMessage(root, `No bars for ${state.timeframe.label}.`);
-    return () => {};
-  }
-  const colourOf = colourResolver(root);
-  const page = regions(root);
-  const chart = child(page.stage, 'cw-chart');
-  const engine = shownEngine(root, chart, { state, colourOf });
-  attachLegends({ layer: child(page.stage, 'cw-legends'), engine, state, colourOf });
-  const detachDrawings = attachDrawings({ page, chart, engine, colourOf }, state, host);
-  return () => {
-    detachDrawings();
-    engine.destroy();
-  };
-}
-
 /** The workbench's own element. Its bars are a canvas, so the legends are its words for a screen reader. */
 function workbenchRoot(container: HTMLElement): HTMLElement {
-  const root = child(container, 'chart-workbench');
+  const root = container.appendChild(element('div', 'chart-workbench'));
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', 'Chart');
   // Focusable, so the chart's keys (Escape, Delete, undo) act only when it has focus.
@@ -134,7 +41,7 @@ function workbenchRoot(container: HTMLElement): HTMLElement {
 }
 
 /** The host's chart input, checked; a bad one is said in the container and thrown. */
-function checkedInput(root: HTMLElement, host: FixedHost): FixedHost['chart'] {
+function checkedInput(root: HTMLElement, host: FixedHost): ChartInput {
   try {
     assertChartInput(host.chart);
   } catch (error) {
@@ -145,6 +52,46 @@ function checkedInput(root: HTMLElement, host: FixedHost): FixedHost['chart'] {
   return host.chart;
 }
 
+/** "No bars for Weekly." for one timeframe; for several, that none of them has any. */
+function noBarsMessage(timeframes: Timeframe[]): string {
+  const [only] = timeframes;
+  return timeframes.length === 1 && only
+    ? `No bars for ${only.label}.`
+    : 'No bars on any timeframe.';
+}
+
+/** The chart on the remembered timeframe, with buttons that switch it and remember the choice. */
+function drawChart(root: HTMLElement, host: FixedHost, opensOn: Timeframe): () => void {
+  const storage = pageStorage();
+  const memory = timeframeMemory(storage, host.storageKey);
+  const pick = (timeframe: Timeframe) => {
+    stage.show(timeframe);
+    timeframes.showChosen(timeframe.id);
+    memory.write(timeframe.id);
+  };
+  const timeframes = createTimeframeBar(host.chart.timeframes, pick);
+  const stage = createStage({
+    root,
+    host,
+    input: host.chart,
+    storage,
+    leading: timeframes.element,
+  });
+  stage.show(opensOn);
+  timeframes.showChosen(opensOn.id);
+  return stage.destroy;
+}
+
+/** Adds the controls' tooltips; the returned function takes them off, then runs `destroy`. */
+function withTooltips(root: HTMLElement, destroy: () => void): () => void {
+  const listening = new AbortController();
+  attachTooltips(root, listening.signal);
+  return () => {
+    listening.abort();
+    destroy();
+  };
+}
+
 /**
  * Draws a workbench in the container for a fixed host (docs/algorithms/host-contract.md).
  * A bad input throws a ChartInputError naming the field, and the container says so too.
@@ -153,11 +100,10 @@ export function create(container: HTMLElement, host: FixedHost): Workbench {
   ensureStyles();
   const root = workbenchRoot(container);
   const input = checkedInput(root, host);
-  const [timeframe] = input.timeframes;
-  if (!timeframe) throw new Error('chart-workbench: a checked input has a timeframe');
-  const shown = shownAtStart(input.indicators, timeframe);
-  const state: ChartState = { timeframe, shown, timeLabels: host.timeLabels ?? 'dates' };
-  const destroyChart = drawChart(root, state, host);
+  const remembered = timeframeMemory(pageStorage(), host.storageKey).read();
+  const opensOn = chosenTimeframe(input.timeframes, remembered);
+  if (!opensOn) showMessage(root, noBarsMessage(input.timeframes));
+  const destroyChart = opensOn ? withTooltips(root, drawChart(root, host, opensOn)) : () => {};
   return {
     destroy: () => {
       destroyChart();

@@ -14,13 +14,13 @@ import {
 const LABEL_INSET = 6;
 const LABEL_LIFT = 4;
 
-function trendLineShapes(placement: Placement): Shape[] {
+function rayShapes(placement: Placement): Shape[] {
   const [first, second] = [anchorAt(placement, 0), anchorAt(placement, 1)];
   const [earlier, later] = first.bar <= second.bar ? [first, second] : [second, first];
   return [line(earlier, extendedToRightEdge(earlier, later, placement.pane.width))];
 }
 
-function segmentShapes(placement: Placement): Shape[] {
+function trendLineShapes(placement: Placement): Shape[] {
   return [line(anchorAt(placement, 0), anchorAt(placement, 1))];
 }
 
@@ -47,19 +47,19 @@ function verticalLineShapes(placement: Placement): Shape[] {
 export const TREND_LINE: Tool = {
   id: 'trend-line',
   label: 'Trend line',
-  hint: 'Click two points; the line extends right',
-  clickCount: 2,
-  accepts: areOnDifferentBars,
-  shapes: trendLineShapes,
-};
-
-export const SEGMENT: Tool = {
-  id: 'segment',
-  label: 'Segment',
   hint: 'Click two points for a line between them',
   clickCount: 2,
   accepts: areDistinctPoints,
-  shapes: segmentShapes,
+  shapes: trendLineShapes,
+};
+
+export const RAY: Tool = {
+  id: 'ray',
+  label: 'Ray',
+  hint: 'Click two points; the line runs on to the right',
+  clickCount: 2,
+  accepts: areOnDifferentBars,
+  shapes: rayShapes,
 };
 
 export const HORIZONTAL_LINE: Tool = {

@@ -1,5 +1,5 @@
 import { formatPrice } from '../../format-values';
-import { label, line, type Shape } from '../shapes';
+import { dashedLine, label, line, type Shape } from '../shapes';
 import { anchorAt, type AxisPoint, type Placement, type Tool } from './tool';
 
 /** How far back from the second anchor's price toward the first each level sits. */
@@ -16,15 +16,17 @@ function levelShapes(placement: Placement, ratio: number): Shape[] {
   const [start, end] = [anchorAt(placement, 0), anchorAt(placement, 1)];
   const price = end.price + (start.price - end.price) * ratio;
   const y = placement.pane.yOfPrice(price);
-  const left = Math.min(start.x, end.x);
+  const [left, right] = [Math.min(start.x, end.x), Math.max(start.x, end.x)];
   return [
-    line({ x: left, y }, { x: placement.pane.width, y }),
-    label({ x: left + LABEL_INSET, y: y - LABEL_LIFT }, `${ratio} · ${formatPrice(price)}`),
+    line({ x: left, y }, { x: right, y }),
+    label({ x: left + LABEL_INSET, y: y - LABEL_LIFT }, `${ratio} (${formatPrice(price)})`),
   ];
 }
 
+/** A level per ratio across the move's span, and a dashed line joining the move's two ends. */
 function retracementShapes(placement: Placement): Shape[] {
-  return RETRACEMENT_RATIOS.flatMap((ratio) => levelShapes(placement, ratio));
+  const move = dashedLine(anchorAt(placement, 0), anchorAt(placement, 1), 'style');
+  return [move, ...RETRACEMENT_RATIOS.flatMap((ratio) => levelShapes(placement, ratio))];
 }
 
 export const FIBONACCI_RETRACEMENT: Tool = {

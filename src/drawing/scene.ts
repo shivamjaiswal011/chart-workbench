@@ -34,7 +34,7 @@ function placedAnchor(
   const x = pane.xOfBar(bar);
   const y = pane.yOfPrice(anchor.price);
   if (x === null || !Number.isFinite(y)) return undefined;
-  return { bar, price: anchor.price, x, y };
+  return { bar, price: anchor.price, x, y, time: anchor.time };
 }
 
 /** Every anchor on the screen, or undefined when the timeline or the pane can't place one of them. */

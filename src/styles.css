@@ -93,13 +93,30 @@
   cursor: crosshair;
 }
 
-.cw-top-bar {
+/* The slot is the bar the reader sees: the timeframes, then the drawing layer's controls. */
+.cw-top-bar-slot {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cw-space) * 2);
+  padding: var(--cw-space) calc(var(--cw-space) * 2);
+  overflow-x: auto;
+  background: var(--cw-chrome);
+  border-bottom: var(--cw-line-thin) solid var(--cw-line);
+}
+
+.cw-top-bar,
+.cw-timeframes {
   display: flex;
   align-items: center;
   gap: var(--cw-space);
-  padding: var(--cw-space) calc(var(--cw-space) * 2);
-  background: var(--cw-chrome);
-  border-bottom: var(--cw-line-thin) solid var(--cw-line);
+}
+
+.cw-top-bar {
+  flex: 1;
+}
+
+.cw-timeframes[hidden] {
+  display: none;
 }
 
 .cw-spacer {
@@ -325,4 +342,60 @@
   .cw-text-entry {
     font-size: max(16px, var(--cw-text));
   }
+}
+
+/* --- the tooltip: a control's name, and for a tool how it is used --- */
+.cw-tooltip {
+  position: absolute;
+  z-index: var(--cw-layer-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cw-space) / 2);
+  box-sizing: border-box;
+  max-width: var(--cw-tooltip-width);
+  padding: var(--cw-space) calc(var(--cw-space) * 2);
+  background: var(--cw-canvas);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  pointer-events: none;
+}
+
+.cw-tooltip[hidden] {
+  display: none;
+}
+
+.cw-tooltip-name {
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-tooltip-hint {
+  color: var(--cw-ink-muted);
+}
+
+/* --- the tooltip: a control's name, and for a tool how it is used --- */
+.cw-tooltip {
+  position: absolute;
+  z-index: var(--cw-layer-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cw-space) / 2);
+  box-sizing: border-box;
+  max-width: var(--cw-tooltip-width);
+  padding: var(--cw-space) calc(var(--cw-space) * 2);
+  background: var(--cw-canvas);
+  border: var(--cw-line-thin) solid var(--cw-line-strong);
+  border-radius: var(--cw-radius);
+  pointer-events: none;
+}
+
+.cw-tooltip[hidden] {
+  display: none;
+}
+
+.cw-tooltip-name {
+  font-weight: var(--cw-weight-value);
+}
+
+.cw-tooltip-hint {
+  color: var(--cw-ink-muted);
 }

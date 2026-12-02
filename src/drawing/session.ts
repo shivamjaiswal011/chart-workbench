@@ -7,9 +7,9 @@ import { DEFAULT_STYLE, type Anchor, type Drawing } from './model';
 import type { DrawingLook } from './paint';
 import { previewAnchors, type Placing } from './placement';
 import { scene, type PaneGeometry, type SceneAxis, type SceneItem } from './scene';
-import { SEGMENT } from './tools/lines';
+import { TREND_LINE } from './tools/lines';
 
-/** What a drawing session works with, fixed for the life of a shown chart. */
+/** What a drawing session works with. The axis and bars change when another timeframe is shown. */
 export interface SessionSetup {
   pane: PricePane;
   axis: SceneAxis;
@@ -56,14 +56,14 @@ export function shownDrawings(session: Session): Drawing[] {
   );
 }
 
-/** The drawing being placed, as far as it has got: a plain segment until its tool has its anchors. */
+/** The drawing being placed, as far as it has got: a plain line until its tool has its anchors. */
 function previewDrawing(session: Session): Drawing[] {
   const { placing, cursor } = session;
   if (!placing || !cursor) return [];
   const anchors = previewAnchors(placing, cursor);
   const isWhole =
     anchors.length >= (placing.tool.completed?.(anchors).length ?? placing.tool.clickCount);
-  const tool = isWhole ? placing.tool.id : SEGMENT.id;
+  const tool = isWhole ? placing.tool.id : TREND_LINE.id;
   const style = { ...DEFAULT_STYLE, dash: 'dashed' as const };
   const preview = { id: PREVIEW_ID, tool, timeframe: placing.timeframe, anchors, style };
   return [{ ...preview, locked: false, hidden: false, text: '' }];

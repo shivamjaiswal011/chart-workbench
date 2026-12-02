@@ -1,15 +1,12 @@
 import { isDrawing } from './drawing-shape';
 import type { Drawing } from './model';
+import type { KeyValueStorage } from '../page-storage';
+
+export type { KeyValueStorage };
 
 const STORAGE_PREFIX = 'chart-workbench:drawings:';
 /** The stored shape's version; a list written by another version is ignored, not migrated. */
 export const STORED_VERSION = 1;
-
-/** The part of the browser's storage the store uses, so a test can stand in for it. */
-export interface KeyValueStorage {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-}
 
 /** Where the reader's drawings are kept between visits (P6). */
 export interface DrawingStore {
@@ -61,19 +58,10 @@ export function drawingStore(storage: KeyValueStorage, hostKey: string): Drawing
 /** A store that keeps nothing: for a host with no key, or a page whose storage is closed to it. */
 export const FORGETFUL_STORE: DrawingStore = { read: () => [], write: () => {} };
 
-/**
- * The store under the host's key in the page's own storage. Reaching for `localStorage` throws
- * in a frame sandboxed from its origin, so that is tried here, and the drawings then last the page.
- */
-export function pageDrawingStore(hostKey: string | undefined): DrawingStore {
-  if (!hostKey) return FORGETFUL_STORE;
-  try {
-    return drawingStore(window.localStorage, hostKey);
-  } catch (error) {
-    console.warn(
-      'chart-workbench: this page has no storage, so drawings last until it closes',
-      error,
-    );
-    return FORGETFUL_STORE;
-  }
+/** The store under the host's key; with no key or no storage, the drawings last the page. */
+export function pageDrawingStore(
+  storage: KeyValueStorage | null,
+  hostKey: string | undefined,
+): DrawingStore {
+  return storage && hostKey ? drawingStore(storage, hostKey) : FORGETFUL_STORE;
 }

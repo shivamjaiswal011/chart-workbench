@@ -56,6 +56,7 @@ One strategy: borders. A menu and the drawing bar are `--cw-canvas` with a `--cw
 | Grid menu | line-strong, action | The current grid chosen |
 | Layouts menu | ink, line-strong | Unsaved, unchanged (Save disabled), a row asking "Delete?" or "Replace?" in place |
 | Cell | line, action (the active cell's border) | Active, loading, load failed |
+| Tooltip | canvas, ink, ink-muted, line-strong | Shown beside a rail button and under any other after the pointer rests on it or it takes keyboard focus: the control's name, and for a tool how it is used. Not shown on touch, where the name is the button's accessible name |
 | Text field (a note's text, the menus' search, a layout's name) | 16 px text on phones | Empty, focused |
 
 ## Motion
@@ -81,7 +82,7 @@ They agree on timeframe at the top left, indicators opened from the top bar, and
 
 - **With a catalogue host** the top bar starts with the security button, and ends, before undo, with the grid button and the layouts button ([securities, grid and saved layouts](../algorithms/securities-grid-and-layouts.md)). On a narrow container the grid button is gone and the layouts button is an icon.
 - **Top bar**, left to right: the timeframes (the chosen one filled with `action-subtle`), Indicators, then at the right undo, redo and the magnet switch. One row; on a narrow container the labels drop to icons and the magnet moves into the Draw menu.
-- **Tool rail**, top to bottom: trend line, segment, horizontal line, horizontal ray, vertical line, rectangle, parallel channel, Fibonacci retracement, position, measure, text note; then, apart at the bottom, hide all drawings and delete all (which asks in place: "Delete 7 drawings? [Delete] [Keep]").
+- **Tool rail**, top to bottom: trend line, ray, horizontal line, horizontal ray, vertical line, rectangle, parallel channel, Fibonacci retracement, position, measure, text note; then, apart at the bottom, hide all drawings and delete all (which asks in place: "Delete 7 drawings? [Delete] [Keep]").
 - **Legend**: the price pane's first line is the bar under the cursor (the time, the price at the cursor, then open, high, low, close); under it one row per price indicator. Each pane's first line is its legend row with the values under the cursor. A dot's words show on its indicator's legend row while the cursor is on its bar. With no cursor on the chart, every row reads the latest bar.
 - **Drawing bar**: appears centred at the top of the price pane while a drawing is selected: nine colour swatches, three widths, three dashes, lock, delete. It never covers the legend's first line.
 - **Indicators menu**: a popover under its button: a search field, then the host's families as headings with a checkbox row per indicator. An indicator the chosen timeframe lacks is greyed with its reason.

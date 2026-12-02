@@ -42,4 +42,4 @@ No secrets: the project reads none.
 </script>
 ```
 
-What goes in `timeframes` and `indicators` is in [the host contract](docs/algorithms/host-contract.md); `demo/sample-host.js` is a working example. So far the chart draws the first timeframe and the indicators marked `shownAtStart`; drawing tools, timeframe buttons and the Indicators menu are the next increments ([docs](docs/README.md#increments)). Light or dark follows the host page's `color-scheme`.
+What goes in `timeframes` and `indicators` is in [the host contract](docs/algorithms/host-contract.md); `demo/sample-host.js` is a working example. So far: the chart, its drawing tools and its timeframe buttons, with the indicators marked `shownAtStart`. The Indicators menu, the security picker, the grid and saved layouts are the next increments ([docs](docs/README.md#increments)). Light or dark follows the host page's `color-scheme`.
