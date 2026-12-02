@@ -6,7 +6,7 @@ import type {
   SeriesType,
   Time as EngineTime,
 } from 'lightweight-charts';
-import { PRICE_PANE, type OverlayPainter, type PricePane } from './chart-engine';
+import { PRICE_PANE, type OverlayPainter, type PricePane, type PriceRange } from './chart-engine';
 
 /** The vendor's chart and its candle series, while one is being shown. */
 export interface PaneSource {
@@ -65,22 +65,37 @@ function holdView(source: PaneSource | undefined, held: boolean): void {
   source?.chart.applyOptions({ handleScroll: !held, handleScale: !held });
 }
 
+function setPriceRange(source: PaneSource | undefined, range: PriceRange): void {
+  const scale = source?.candles.priceScale();
+  scale?.setAutoScale(false);
+  scale?.setVisibleRange(range);
+}
+
+/** The pane's two scales, each read both ways. */
+function scales(current: () => PaneSource | undefined) {
+  const time = () => current()?.chart.timeScale();
+  return {
+    size: () => current()?.chart.paneSize(PRICE_PANE) ?? NO_SIZE,
+    xOfBar: (position: number) => time()?.logicalToCoordinate(position as Logical) ?? null,
+    barAtX: (x: number) => roundedBar(current(), x),
+    yOfPrice: (price: number) => current()?.candles.priceToCoordinate(price) ?? null,
+    priceAtY: (y: number) => current()?.candles.coordinateToPrice(y) ?? null,
+  };
+}
+
 /** The price pane of whichever chart is being shown; before the first `show` every answer is empty. */
 export function createPricePane(
   current: () => PaneSource | undefined,
   overlay: Overlay,
 ): PricePane {
+  const priceScale = () => current()?.candles.priceScale();
   return {
-    size: () => current()?.chart.paneSize(PRICE_PANE) ?? NO_SIZE,
-    xOfBar: (position) =>
-      current()
-        ?.chart.timeScale()
-        .logicalToCoordinate(position as Logical) ?? null,
-    barAtX: (x) => roundedBar(current(), x),
-    yOfPrice: (price) => current()?.candles.priceToCoordinate(price) ?? null,
-    priceAtY: (y) => current()?.candles.coordinateToPrice(y) ?? null,
+    ...scales(current),
     setOverlay: overlay.setPainter,
     repaint: overlay.repaint,
     holdView: (held) => holdView(current(), held),
+    fitsItself: () => priceScale()?.options().autoScale ?? true,
+    priceRange: () => priceScale()?.getVisibleRange() ?? null,
+    setPriceRange: (range) => setPriceRange(current(), range),
   };
 }

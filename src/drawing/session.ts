@@ -7,6 +7,7 @@ import { DEFAULT_STYLE, type Anchor, type Drawing } from './model';
 import type { DrawingLook } from './paint';
 import { previewAnchors, type Placing } from './placement';
 import { scene, type PaneGeometry, type SceneAxis, type SceneItem } from './scene';
+import type { PricePan } from './price-pan';
 import { TREND_LINE } from './tools/lines';
 
 /** What a drawing session works with. The axis and bars change when another timeframe is shown. */
@@ -36,6 +37,8 @@ export interface Session {
   drag: Drag | null;
   /** The selected drawing as it is mid-drag, not yet in the history. */
   draft: Drawing | null;
+  /** A drag on empty space that may move the price (navigation.md, rule 2). */
+  pricePan: PricePan | null;
   magnet: boolean;
   hidden: boolean;
 }
@@ -98,13 +101,8 @@ export const redo = (session: Session) => stepHistory(session, afterRedo);
 
 /** Stops whatever is half done: a placing, a drag, a selection. */
 export function cancel(session: Session): void {
-  Object.assign(session, {
-    placing: null,
-    cursor: null,
-    drag: null,
-    draft: null,
-    selectedId: null,
-  });
+  const idle = { placing: null, cursor: null, drag: null, draft: null, selectedId: null };
+  Object.assign(session, idle, { pricePan: null });
   session.setup.pane.holdView(false);
   session.setup.refresh();
 }

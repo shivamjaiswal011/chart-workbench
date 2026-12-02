@@ -59,6 +59,7 @@ function newSession(setup: DrawingLayerSetup, refresh: () => void): Session {
     selectedId: null,
     drag: null,
     draft: null,
+    pricePan: null,
     magnet: true,
     hidden: false,
   };

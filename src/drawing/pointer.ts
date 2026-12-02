@@ -4,6 +4,7 @@ import type { Point } from './geometry';
 import { nearestDrawing } from './hit-test';
 import type { Anchor, Drawing } from './model';
 import { afterClick } from './placement';
+import { beginPricePan, continuePricePan } from './price-pan';
 import { timelineFor } from './scene';
 import { commit, currentScene, selectedDrawing, type Session } from './session';
 
@@ -75,6 +76,8 @@ function selectOrGrab(session: Session, point: Point): void {
   }
   session.selectedId = nearestDrawing(currentScene(session), point, session.setup.sizeOf) ?? null;
   beginBodyDrag(session, point);
+  // A press on empty space may become a drag that moves the price (navigation.md, rule 2).
+  if (!session.selectedId) session.pricePan = beginPricePan(session.setup.pane, point.y);
   session.setup.refresh();
 }
 
@@ -98,12 +101,14 @@ function draggedDrawing(session: Session, point: Point): Drawing | null {
   return shifted(drag.original, { bars, price }, timeline);
 }
 
-/** A move over the price pane: the preview follows while placing, the drawing follows while dragged. */
+/** A move over the price pane: the price follows a drag on empty space, the preview a placing, the drawing a drag. */
 export function pointerMove(session: Session, point: Point): void {
+  const { pane } = session.setup;
+  if (session.pricePan) session.pricePan = continuePricePan(session.pricePan, pane, point.y);
   if (session.placing) session.cursor = anchorAt(session, point);
   else if (session.drag) session.draft = draggedDrawing(session, point) ?? session.draft;
   else return;
-  session.setup.pane.repaint();
+  pane.repaint();
 }
 
 function hasMoved(before: Drawing | undefined, after: Drawing, session: Session): boolean {
@@ -116,6 +121,7 @@ function hasMoved(before: Drawing | undefined, after: Drawing, session: Session)
 
 /** A release: a drag that moved the drawing becomes one change in the history. */
 export function pointerUp(session: Session): void {
+  session.pricePan = null;
   const { draft } = session;
   if (!session.drag) return;
   Object.assign(session, { drag: null, draft: null });

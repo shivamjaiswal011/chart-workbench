@@ -18,6 +18,7 @@ A candle chart with drawing tools, timeframe buttons and add-and-remove indicato
 | [Drawings](algorithms/drawings.md) | Draft for review |
 | [Timeframes](algorithms/timeframes.md) | Draft for review |
 | [Indicators](algorithms/indicators.md) | Draft for review |
+| [Navigation](algorithms/navigation.md) | Draft for review |
 | [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md) | Accepted 2026-12-02 |
 
 ## Increments
@@ -62,6 +63,7 @@ None open.
 - [Drawings](algorithms/drawings.md#open-items)
 - [Timeframes](algorithms/timeframes.md#open-items)
 - [Indicators](algorithms/indicators.md#open-items)
+- [Navigation](algorithms/navigation.md#open-items)
 - [Securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md#open-items)
 - [Host contract](algorithms/host-contract.md#open-items)
 - [Design system](ui/design.md#open-items)

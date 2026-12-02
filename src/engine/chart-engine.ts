@@ -41,6 +41,12 @@ export interface Hover {
 /** Paints over the price pane, above the bars, each time the chart repaints. */
 export type OverlayPainter = (context: CanvasRenderingContext2D) => void;
 
+/** The prices at a pane's bottom and top. */
+export interface PriceRange {
+  from: number;
+  to: number;
+}
+
 /** The price pane as drawings need it: its size, its two scales both ways, and a layer to paint on. */
 export interface PricePane {
   size: () => { width: number; height: number };
@@ -53,6 +59,12 @@ export interface PricePane {
   repaint: () => void;
   /** While held, a drag moves a drawing instead of panning the chart. */
   holdView: (held: boolean) => void;
+  /** Whether the price scale is fitting itself to the bars on screen. */
+  fitsItself: () => boolean;
+  /** The prices at the pane's bottom and top, or null before a chart is shown. */
+  priceRange: () => PriceRange | null;
+  /** Shows these prices, and stops the scale fitting itself. */
+  setPriceRange: (range: PriceRange) => void;
 }
 
 /** The chart engine as the rest of the library sees it (P2): no vendor type crosses this line. */
