@@ -46,15 +46,28 @@ function assertPaneHasValues(indicator: Indicator, plots: Plot[], where: string)
   }
 }
 
-/** Throws a ChartInputError naming the first plot of the indicator that can't be drawn. */
-export function assertIndicatorPlots(indicator: Indicator, where: string): void {
-  if (typeof indicator?.plots !== 'object' || indicator.plots === null) {
-    throw new ChartInputError(`${where}.plots must map a timeframe's id to its plots`);
-  }
-  for (const [timeframeId, plots] of Object.entries(indicator.plots)) {
-    const plotsWhere = `${where}.plots.${timeframeId}`;
+function assertPlotsByTimeframe(plotsByTimeframe: Record<string, Plot[]>, where: string): void {
+  for (const [timeframeId, plots] of Object.entries(plotsByTimeframe)) {
+    const plotsWhere = `${where}.${timeframeId}`;
     if (!Array.isArray(plots)) throw new ChartInputError(`${plotsWhere} must be a list`);
     plots.forEach((plot, index) => assertPlot(plot, `${plotsWhere}[${index}]`));
-    assertPaneHasValues(indicator, plots, plotsWhere);
   }
+}
+
+const isPlotMap = (value: unknown): value is Record<string, Plot[]> =>
+  typeof value === 'object' && value !== null;
+
+/** Throws a ChartInputError naming the first plot of the indicator that can't be drawn. */
+export function assertIndicatorPlots(indicator: Indicator, where: string): void {
+  if (!isPlotMap(indicator?.plots)) {
+    throw new ChartInputError(`${where}.plots must map a timeframe's id to its plots`);
+  }
+  assertPlotsByTimeframe(indicator.plots, `${where}.plots`);
+  for (const [timeframeId, plots] of Object.entries(indicator.plots)) {
+    assertPaneHasValues(indicator, plots, `${where}.plots.${timeframeId}`);
+  }
+  if (indicator.pricePlots === undefined) return;
+  if (!isPlotMap(indicator.pricePlots))
+    throw new ChartInputError(`${where}.pricePlots must map a timeframe's id to its plots`);
+  assertPlotsByTimeframe(indicator.pricePlots, `${where}.pricePlots`);
 }

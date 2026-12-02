@@ -45,6 +45,8 @@ export interface LinePlot {
   points: PlotPoint[];
   stepped?: boolean;
   dashed?: boolean;
+  /** Drawn, but not read out in the legend: a reference band beside the reading. */
+  quiet?: boolean;
   format?: ValueFormat;
 }
 
@@ -97,11 +99,15 @@ export type Plot = LinePlot | HistogramPlot | StripPlot | DotsPlot | ArrowsPlot 
 export interface Indicator {
   id: string;
   name: string;
+  /** Words for the reader who rests on its legend row or its menu row. */
+  description?: string;
   family: string;
   placement: 'price' | 'pane';
   shownAtStart?: boolean;
   /** Timeframe id -> that timeframe's plots. */
   plots: Record<string, Plot[]>;
+  /** Timeframe id -> plots drawn on the price while the indicator is shown, whatever its placement. */
+  pricePlots?: Record<string, Plot[]>;
   /** Timeframe id -> why it has no plots there ("daily only"). */
   unavailable?: Record<string, string>;
 }

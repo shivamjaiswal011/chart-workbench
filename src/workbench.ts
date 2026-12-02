@@ -16,7 +16,20 @@ import { assertChartInput } from './validate-chart-input';
 /** A workbench on a page; `destroy` removes it and frees the chart. */
 export interface Workbench {
   destroy: () => void;
+  /**
+   * Puts an indicator on a fixed host's chart as if the reader had ticked it, or shows it if
+   * hidden: for a control outside the chart. A catalogue host's workbench ignores it.
+   */
+  showIndicator: (indicatorId: string) => void;
 }
+
+/** A drawn chart as the workbench holds it. */
+interface Drawn {
+  destroy: () => void;
+  showIndicator: (indicatorId: string) => void;
+}
+
+const NOTHING_DRAWN: Drawn = { destroy: () => {}, showIndicator: () => {} };
 
 const STYLE_ID = 'chart-workbench-styles';
 
@@ -75,7 +88,7 @@ function withTooltips(root: HTMLElement, destroy: () => void): () => void {
 }
 
 /** A fixed host's chart: checked, then drawn on the timeframe it opens on. */
-function drawFixed(root: HTMLElement, host: FixedHost): () => void {
+function drawFixed(root: HTMLElement, host: FixedHost): Drawn {
   const input = checkedInput(root, host);
   const storage = pageStorage();
   const memory = viewMemory(storage, host.storageKey);
@@ -83,16 +96,17 @@ function drawFixed(root: HTMLElement, host: FixedHost): () => void {
   const opensOn = chosenTimeframe(input.timeframes, remembered.timeframe);
   if (!opensOn) {
     showMessage(root, noBarsMessage(input.timeframes));
-    return () => {};
+    return NOTHING_DRAWN;
   }
   const set = startingSet(input.indicators, remembered.indicators);
   const store = pageDrawingStore(storage, host.storageKey);
-  return new ChartController({ root, host, memory, store, opensOn, set }).destroy;
+  return new ChartController({ root, host, memory, store, opensOn, set });
 }
 
 /** A catalogue host's workspace: a grid of charts, each loading the security it shows. */
-function drawCatalogue(root: HTMLElement, host: CatalogueHost): () => void {
-  return new Workspace({ root, host, storage: pageStorage() }).destroy;
+function drawCatalogue(root: HTMLElement, host: CatalogueHost): Drawn {
+  const { destroy } = new Workspace({ root, host, storage: pageStorage() });
+  return { ...NOTHING_DRAWN, destroy };
 }
 
 /** The host, checked to be one kind; a bad one is said in the container and thrown. */
@@ -116,12 +130,11 @@ export function create(container: HTMLElement, host: Host): Workbench {
   ensureStyles();
   const root = workbenchRoot(container);
   const checked = checkedHost(root, host);
-  const draw = isFixedHost(checked) ? drawFixed(root, checked) : drawCatalogue(root, checked);
-  const destroyChart = withTooltips(root, draw);
-  return {
-    destroy: () => {
-      destroyChart();
-      root.remove();
-    },
+  const drawn = isFixedHost(checked) ? drawFixed(root, checked) : drawCatalogue(root, checked);
+  const destroyChart = withTooltips(root, drawn.destroy);
+  const destroy = () => {
+    destroyChart();
+    root.remove();
   };
+  return { destroy, showIndicator: drawn.showIndicator };
 }

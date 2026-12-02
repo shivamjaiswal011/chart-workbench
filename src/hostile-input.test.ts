@@ -130,3 +130,17 @@ describe('a host is one kind or the other', () => {
     );
   });
 });
+
+describe("an indicator's price plots are checked like its others", () => {
+  it('names a price plot whose points are out of order', () => {
+    const points = [
+      { time: '2026-11-03', value: 1 },
+      { time: '2026-11-02', value: 2 },
+    ];
+    const pricePlots = { D: [{ kind: 'line', name: 'call line', colour: 'blue', points }] };
+    const indicator = { id: 'x', name: 'X', family: 'F', placement: 'pane', plots: {}, pricePlots };
+    expect(() => assertChartInput(inputOf({ indicators: [indicator] }))).toThrow(
+      'indicators[0].pricePlots.D[0].points[1].time',
+    );
+  });
+});

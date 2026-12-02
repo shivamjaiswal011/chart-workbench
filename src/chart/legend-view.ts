@@ -48,7 +48,9 @@ function rowButtons(
 
 function rowElement(entry: LegendEntry, look: LegendLook): HTMLElement {
   const row = element('div', 'cw-legend-row');
-  row.title = entry.row.map((part) => part.text).join(' ');
+  // A row cut short by its pane can still be read in full, after the indicator's description.
+  const text = entry.row.map((part) => part.text).join(' ');
+  row.title = entry.description ? `${entry.description}\n${text}` : text;
   row.append(...entry.row.flatMap((part) => partElements(part, look.colourOf)));
   if (entry.indicatorId) row.append(...rowButtons(entry, entry.indicatorId, look.actions));
   return row;

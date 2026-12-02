@@ -87,6 +87,11 @@ describe('an indicator row', () => {
     expect(row[1]).toMatchObject({ text: '39.40', dotColour: 'blue' });
   });
 
+  it('draws a quiet line without reading it out', () => {
+    const band: Plot = { ...fii, name: '', quiet: true };
+    expect(textOf(indicatorRow(indicator('Delivery'), [band], '2026-11-12'))).toBe('Delivery');
+  });
+
   it('shows only its name at a gap or a time it has no point for', () => {
     const gap: Plot = { ...fii, points: [{ time: '2026-11-12' }] };
     expect(textOf(indicatorRow(indicator('FII and DII'), [gap], '2026-11-12'))).toBe('FII and DII');

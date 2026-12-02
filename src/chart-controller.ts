@@ -50,6 +50,15 @@ export class ChartController {
 
   destroy = (): void => this.stage.destroy();
 
+  /** Puts the indicator on the chart as if ticked, or shows it if hidden; unknown ids are ignored. */
+  showIndicator = (id: string): void => {
+    const isKnown = this.setup.host.chart.indicators.some((indicator) => indicator.id === id);
+    const choice = this.set.find((each) => each.id === id);
+    if (!isKnown || (choice && !choice.hidden)) return;
+    this.set = choice ? withHiddenFlipped(this.set, id) : toggled(this.set, id);
+    this.apply('keep');
+  };
+
   /** Puts the crosshair on the bar holding the time: another chart's cursor. */
   pointAt = (time: Time | null): void => this.stage.pointAt(time);
 

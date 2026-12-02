@@ -13,7 +13,7 @@ Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timef
 | Field | Shape | Meaning |
 |---|---|---|
 | `timeframes` | `[{ id, label, shortLabel, bars }]` | At least one. `shortLabel` is optional: what the timeframe's button shows ("D") in place of its label. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
-| `indicators` | `[{ id, name, family, placement, shownAtStart, plots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none |
+| `indicators` | `[{ id, name, description, family, placement, shownAtStart, plots, pricePlots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none. `description` is optional words shown when the pointer rests on the indicator's legend row or its row in the menu. `pricePlots`, optional, maps a timeframe id to plots drawn on the price while the indicator is shown: a pane reading's dots and lines on the bars it reads (the first host's seller lines beside its put-call pane) |
 | `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
 | `timeLabels` | `dates` or `barNumbers` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates |
 | `storageKey` | text, optional | Where the reader's state is kept (P6) |
@@ -22,7 +22,7 @@ A **plot** is one of:
 
 | Kind | Fields | Drawn as |
 |---|---|---|
-| `line` | `name`, `colour`, `points`, `stepped`, `dashed`, `format` | A line; `stepped` holds each value flat until the next |
+| `line` | `name`, `colour`, `points`, `stepped`, `dashed`, `quiet`, `format` | A line; `stepped` holds each value flat until the next; `quiet` draws it without reading it out in the legend (a reference band) |
 | `histogram` | `name`, `points` (each with its own `colour`) | Bars from zero |
 | `strip` | `points` (each with a `colour`), `key` | A full-height bar per session in its colour, with a key from colour to words (an OI quadrant) |
 | `dots` | `marks`: `[{ time, side, colour, text }]` | A dot above, below or on a bar, whose text shows in the legend under the cursor |
@@ -36,7 +36,7 @@ A point is `{ time, value }`, or `{ time }` alone for a gap. `colour` is a token
 2. **Indicators shown at start** are those marked `shownAtStart`, unless the reader's remembered set exists under the storage key, which then wins. An id in the remembered set that the host no longer sends is forgotten.
 3. **Order**: price indicators paint in the host's order; panes stack under volume in the order the reader added them.
 4. **A bad input** throws at `create`, naming the field: no timeframes; a bar that is missing, missing a field, or not after the one before it; two timeframes or two indicators with one id; an indicator without `plots`; a plot of an unknown kind; a plot's points out of time order or sharing a time; a pane indicator whose plots on a timeframe hold no line, histogram or strip (its dots would have nothing to sit on, and its pane no scale); a host of neither kind or both. Nothing is drawn half-way. A bad chart input from `load` is shown in its cell as a failed load, with the field's name.
-5. `create` returns `{ destroy }`. A host that needs to change the input destroys and creates again.
+5. `create` returns `{ destroy, showIndicator }`. A host that needs to change the input destroys and creates again. `showIndicator(id)` puts an indicator on the chart as if the reader had ticked it, or shows it if hidden: for a control outside the chart (the first host's state chips). A catalogue host's workbench ignores it.
 
 ## Edge cases
 - No indicators: no Indicators button.

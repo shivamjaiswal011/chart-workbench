@@ -43,13 +43,10 @@ export function volumeRow(bar: Bar): LegendRow {
   return [part('Volume', 'label'), part(formatCompact(bar.volume), 'value'), ...shares];
 }
 
-function valueParts(plot: Plot, time: Time): LegendPart[] {
-  if (plot.kind === 'dots') {
-    return plot.marks
-      .filter((mark) => mark.time === time)
-      .map((mark) => part(mark.text, 'label', mark.colour));
-  }
-  if (plot.kind === 'guide' || plot.kind === 'arrows') return [];
+type ValuePlot = Extract<Plot, { kind: 'line' | 'histogram' | 'strip' }>;
+
+/** A strip's colour as its key's words; a line's or a histogram's value in its format. */
+function readingParts(plot: ValuePlot, time: Time): LegendPart[] {
   const point = plot.points.find((candidate) => candidate.time === time);
   if (point?.value === undefined) return [];
   if (plot.kind === 'strip') {
@@ -62,6 +59,17 @@ function valueParts(plot: Plot, time: Time): LegendPart[] {
   return plot.name
     ? [part(plot.name, 'label', colour), part(value, 'value')]
     : [part(value, 'value', colour)];
+}
+
+/** What a plot says at the time: its dots' words, its value, or nothing for what is only drawn. */
+function valueParts(plot: Plot, time: Time): LegendPart[] {
+  if (plot.kind === 'dots') {
+    const here = plot.marks.filter((mark) => mark.time === time);
+    return here.map((mark) => part(mark.text, 'label', mark.colour));
+  }
+  const isOnlyDrawn =
+    plot.kind === 'guide' || plot.kind === 'arrows' || (plot.kind === 'line' && plot.quiet);
+  return isOnlyDrawn ? [] : readingParts(plot, time);
 }
 
 /** An indicator that isn't drawn right now: its name and, where it has one, the reason. */

@@ -55,8 +55,14 @@ function withResolvedColours(plot: Plot, colourOf: ColourOf): Plot {
 
 const isShown = (entry: IndicatorEntry) => entry.state === 'shown';
 const isOnPrice = (entry: IndicatorEntry) => entry.indicator.placement === 'price';
-/** An indicator with a pane of its own right now: placed in one, shown, with plots here. */
-const hasPane = (entry: IndicatorEntry) => isShown(entry) && !isOnPrice(entry);
+/** An indicator with a pane of its own right now: placed in one, shown, with plots for it here. */
+const hasPane = (entry: IndicatorEntry) =>
+  isShown(entry) && !isOnPrice(entry) && entry.plots.length > 0;
+/** What an entry draws on the price: its plots if it is placed there, and its price plots. */
+const onThePrice = (entry: IndicatorEntry) => [
+  ...(isOnPrice(entry) ? entry.plots : []),
+  ...entry.pricePlots,
+];
 
 export function chartContent(
   state: ChartState,
@@ -70,7 +76,7 @@ export function chartContent(
     bars: state.timeframe.bars,
     priceHeight: numberToken(root, 'price-pane-height'),
     volumeHeight: numberToken(root, 'volume-pane-height'),
-    pricePlots: shown.filter(isOnPrice).flatMap((entry) => resolved(entry.plots)),
+    pricePlots: shown.flatMap((entry) => resolved(onThePrice(entry))),
     panes: shown.filter(hasPane).map((entry) => ({ height, plots: resolved(entry.plots) })),
   };
 }
@@ -80,17 +86,20 @@ export interface LegendEntry {
   row: LegendRow;
   /** The indicator the row's buttons act on; absent for the bar's line and for volume. */
   indicatorId?: string;
+  /** The indicator's description, shown when the pointer rests on the row. */
+  description?: string;
   state?: IndicatorEntry['state'];
 }
 
 /** An indicator's row: its values at the bar when shown; greyed, with its reason, when not. */
 function entryRow(entry: IndicatorEntry, time: Time): LegendEntry {
   const { indicator, state } = entry;
+  const read = [...entry.plots, ...entry.pricePlots];
   const row =
     state === 'shown'
-      ? indicatorRow(indicator, entry.plots, time)
+      ? indicatorRow(indicator, read, time)
       : greyedRow(indicator.name, entry.reason);
-  return { row, indicatorId: indicator.id, state };
+  return { row, indicatorId: indicator.id, state, description: indicator.description };
 }
 
 /** Each pane's legend for the bar being read: price, volume, then one pane per shown pane indicator. */

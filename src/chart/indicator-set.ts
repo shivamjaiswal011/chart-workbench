@@ -41,6 +41,8 @@ export interface IndicatorEntry {
   state: IndicatorState;
   /** Its plots on the timeframe, kept to the timeframe's bars; none when unavailable. */
   plots: Plot[];
+  /** Its plots drawn on the price on the timeframe, whatever its placement. */
+  pricePlots: Plot[];
   /** Why it has no plots here; empty otherwise. */
   reason: string;
 }
@@ -50,22 +52,28 @@ export function unavailableReason(indicator: Indicator, timeframe: Timeframe): s
   return indicator.unavailable?.[timeframe.id] ?? `Not on ${timeframe.label}`;
 }
 
+/** The indicator's plots on the timeframe, kept to its bars: for its pane, and for the price. */
+function plotsOn(indicator: Indicator, timeframe: Timeframe) {
+  const barTimes = new Set(timeframe.bars.map((bar) => bar.time));
+  const onBars = (plots: Plot[] | undefined) =>
+    (plots ?? []).map((plot) => onBarsOnly(plot, barTimes));
+  return {
+    plots: onBars(indicator.plots[timeframe.id]),
+    pricePlots: onBars(indicator.pricePlots?.[timeframe.id]),
+  };
+}
+
 function entryFor(
   indicator: Indicator,
   choice: IndicatorChoice,
   timeframe: Timeframe,
 ): IndicatorEntry {
-  const barTimes = new Set(timeframe.bars.map((bar) => bar.time));
-  const plots = (indicator.plots[timeframe.id] ?? []).map((plot) => onBarsOnly(plot, barTimes));
-  if (plots.length === 0) {
-    return {
-      indicator,
-      state: 'unavailable',
-      plots,
-      reason: unavailableReason(indicator, timeframe),
-    };
+  const drawn = plotsOn(indicator, timeframe);
+  if (drawn.plots.length + drawn.pricePlots.length === 0) {
+    const reason = unavailableReason(indicator, timeframe);
+    return { indicator, state: 'unavailable', ...drawn, reason };
   }
-  return { indicator, state: choice.hidden ? 'hidden' : 'shown', plots, reason: '' };
+  return { indicator, state: choice.hidden ? 'hidden' : 'shown', ...drawn, reason: '' };
 }
 
 /** What a set is resolved against: the host's indicators and the timeframe being shown. */

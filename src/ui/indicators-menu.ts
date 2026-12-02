@@ -43,6 +43,7 @@ function menuRow(
   onToggle: (id: string) => void,
 ): HTMLElement {
   const row = element('label', 'cw-menu-row');
+  row.title = indicator.description ?? '';
   const tick = document.createElement('input');
   tick.type = 'checkbox';
   tick.dataset.indicator = indicator.id;

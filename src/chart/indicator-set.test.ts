@@ -202,3 +202,27 @@ describe("a chart's remembered view", () => {
     warn.mockRestore();
   });
 });
+
+describe("an indicator's plots on the price", () => {
+  const dots = {
+    kind: 'dots' as const,
+    marks: [{ time: '2026-11-02', side: 'above' as const, text: 'put line broken' }],
+  };
+  const pcr = indicator('pcr', { pricePlots: { D: [dots], W: [dots] } });
+
+  it('come with its entry on a timeframe, beside its pane plots', () => {
+    const [entry] = entriesFor([{ id: 'pcr', hidden: false }], {
+      indicators: [pcr],
+      timeframe: DAILY,
+    });
+    expect(entry).toMatchObject({ state: 'shown', plots: [line], pricePlots: [dots] });
+  });
+
+  it('keep it available on a timeframe where only they exist', () => {
+    const [entry] = entriesFor([{ id: 'pcr', hidden: false }], {
+      indicators: [pcr],
+      timeframe: WEEKLY,
+    });
+    expect(entry).toMatchObject({ state: 'shown', plots: [], pricePlots: [dots] });
+  });
+});
