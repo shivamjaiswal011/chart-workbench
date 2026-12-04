@@ -3,10 +3,21 @@ import type { ViewMemory } from './chart/view-memory';
 import { createStage, type ControlHosts, type Stage } from './chart-stage';
 import type { DrawingStore } from './drawing/drawing-store';
 import type { Time } from './drawing/model';
+import { edgesOfRange, rangeOnBars, type LinkedView } from './engine/view-edges';
 import type { FixedHost, Timeframe } from './host-contract';
 import { element } from './ui/controls';
 import { createIndicatorsMenu, type IndicatorsMenu } from './ui/indicators-menu';
 import { createTimeframeBar, type TimeframeBar } from './ui/timeframe-bar';
+
+/** What a chart in a grid tells the grid, so linked charts can follow it (ADR-0003). */
+export interface LinkListeners {
+  /** The reader picked a timeframe on this chart. */
+  onTimeframePicked: (timeframeId: string) => void;
+  /** The chart was drawn on new bars and fitted to them. */
+  onFitted: () => void;
+  /** The view moved: a zoom, a scroll, or a redraw. */
+  onViewMove: () => void;
+}
 
 /** What a controller is built from. */
 export interface ControllerSetup {
@@ -27,6 +38,8 @@ export interface ControllerSetup {
   onHover?: (time: Time | null) => void;
   /** Told the chart's own height each time what it shows changes. */
   onOwnHeight?: (height: number) => void;
+  /** A grid's listeners, for linked charts. */
+  links?: LinkListeners;
 }
 
 /**
@@ -67,6 +80,33 @@ export class ChartController {
   /** Puts the crosshair on the bar holding the time: another chart's cursor. */
   pointAt = (time: Time | null): void => this.stage.pointAt(time);
 
+  /** Switches to the timeframe with this id, as a linked chart does; one it lacks or has no bars for is ignored. */
+  showTimeframe = (id: string): void => {
+    const wanted = this.setup.host.chart.timeframes.find((each) => each.id === id);
+    if (!wanted || wanted === this.timeframe || wanted.bars.length === 0) return;
+    this.timeframe = wanted;
+    this.apply('fit');
+    this.setup.links?.onFitted();
+  };
+
+  /** The view on screen with the timeframe it is counted on, or null before bars are shown. */
+  linkedView = (): LinkedView | null => {
+    const range = this.stage.visibleBars();
+    const times = this.times();
+    const edges = range && edgesOfRange(times, range);
+    return edges ? { timeframe: this.timeframe.id, edges, times } : null;
+  };
+
+  /** Shows another linked chart's view on this chart's bars (rule 21). */
+  follow = (view: LinkedView): void => {
+    const range = rangeOnBars(this.times(), this.timeframe.id, view);
+    if (range) this.stage.showBars(range);
+  };
+
+  private times() {
+    return this.timeframe.bars.map((bar) => bar.time);
+  }
+
   private createStage(): Stage {
     const { root, host, store, hosts, onHover, onOwnHeight } = this.setup;
     const leading = element('div', 'cw-leading');
@@ -74,13 +114,15 @@ export class ChartController {
     leading.append(...lead, this.timeframes.element, this.menu.element);
     const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
     const input = host.chart;
-    const told = { onHover, onOwnHeight };
+    const told = { onHover, onOwnHeight, onViewMove: this.setup.links?.onViewMove };
     return createStage({ root, host, input, store, leading, legendActions, hosts, ...told });
   }
 
   private pickTimeframe = (timeframe: Timeframe): void => {
     this.timeframe = timeframe;
     this.apply('fit');
+    this.setup.links?.onTimeframePicked(timeframe.id);
+    this.setup.links?.onFitted();
   };
 
   /** Adds the indicator, or removes it if it is on the chart: the menu's tick and a row's remove. */

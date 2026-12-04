@@ -1,11 +1,12 @@
 import { startingSet } from './chart/indicator-set';
 import { chosenTimeframe } from './chart/timeframe-choice';
 import type { ViewMemory } from './chart/view-memory';
-import { ChartController } from './chart-controller';
+import { ChartController, type LinkListeners } from './chart-controller';
 import type { ControlHosts } from './chart-stage';
 import { ChartInputError } from './chart-input-error';
 import type { DrawingHub } from './drawing/drawing-store';
 import type { Time } from './drawing/model';
+import type { LinkedView } from './engine/view-edges';
 import type { CatalogueHost, ChartInput, Security } from './host-contract';
 import { SecurityLoads, type KeptInputs, type LoadOutcome } from './securities/security-loads';
 import { button, element } from './ui/controls';
@@ -27,6 +28,8 @@ export interface CellSetup {
   onHover: (time: Time | null) => void;
   /** Told the chart's own height, or undefined while the cell shows no chart. */
   onOwnHeight: (height: number | undefined) => void;
+  /** Told what linked charts follow: a picked timeframe, a fresh fit, a moved view. */
+  links: LinkListeners;
 }
 
 const LOADING = 'cw-loading';
@@ -84,6 +87,18 @@ export class SecurityCell {
   /** Puts the crosshair on the bar holding the time: another cell's cursor (rule 11). */
   pointAt = (time: Time | null): void => this.chart?.pointAt(time);
 
+  /** Switches to the timeframe, or, while loading, opens on it (rule 19). */
+  showTimeframe = (id: string): void => {
+    if (this.chart) this.chart.showTimeframe(id);
+    else this.setup.memory.write({ timeframe: id });
+  };
+
+  /** The chart's view, or null while it shows no chart. */
+  linkedView = (): LinkedView | null => this.chart?.linkedView() ?? null;
+
+  /** Shows another chart's view (rule 20). */
+  follow = (view: LinkedView): void => this.chart?.follow(view);
+
   /** Shows the security: its old chart dimmed while the host answers, then its chart or the failure. */
   private show = async (security: Security): Promise<void> => {
     this.picker.showChosen(security);
@@ -118,16 +133,17 @@ export class SecurityCell {
     this.chart = chart;
     this.view = { elements: [root], destroy: chart.destroy };
     this.setup.memory.write({ security: security.id });
+    this.setup.links.onFitted();
   }
 
   /** What a security's chart is built with: its input as a fixed host, and its own drawings. */
   private chartSetup(security: Security, input: ChartInput) {
-    const { host, memory, hub, hosts, onHover, onOwnHeight } = this.setup;
+    const { host, memory, hub, hosts, onHover, onOwnHeight, links } = this.setup;
     // A catalogue's indicators differ by security, so the reader's set is kept whole (rule 2).
     const set = memory.read().indicators ?? startingSet(input.indicators, null);
     const store = hub.storeFor(host.storageKey && `${host.storageKey}:${security.id}`);
     const fixed = { chart: input, anchorBy: host.anchorBy, timeLabels: host.timeLabels };
-    const told = { onHover, onOwnHeight };
+    const told = { onHover, onOwnHeight, links };
     return { host: fixed, memory, store, set, lead: this.picker.element, hosts, ...told };
   }
 

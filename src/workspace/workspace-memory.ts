@@ -1,3 +1,4 @@
+import type { Links } from '../host-contract';
 import type { KeyValueStorage } from '../page-storage';
 import {
   CELL_COUNT,
@@ -17,6 +18,8 @@ export interface Workspace {
   layouts: Layout[];
   /** The name of the saved layout the arrangement came from; null when unsaved. */
   current: string | null;
+  /** The reader's links; null until the reader first flips one (rule 18). */
+  links: Links | null;
 }
 
 /** Where a workspace is kept between visits. */
@@ -44,6 +47,10 @@ function isArranged(value: unknown): value is { grid: Grid; cells: CellView[] } 
   );
 }
 
+function isLinks(value: unknown): value is Links {
+  return isFields(value) && typeof value.timeframe === 'boolean' && typeof value.zoom === 'boolean';
+}
+
 function isLayout(value: unknown): value is Layout {
   return isArranged(value) && typeof (value as Fields).name === 'string';
 }
@@ -59,7 +66,8 @@ function storedWorkspace(stored: string | null): Workspace | null {
     const layouts = Array.isArray(parsed.layouts) ? parsed.layouts.filter(isLayout) : [];
     const current = typeof parsed.current === 'string' ? parsed.current : null;
     const within = Math.max(0, Math.min(active, arrangement.cells.length - 1));
-    return { arrangement: { ...arrangement, active: within }, layouts, current };
+    const links = isLinks(parsed.links) ? parsed.links : null;
+    return { arrangement: { ...arrangement, active: within }, layouts, current, links };
   } catch {
     // Unreadable is the same as nothing remembered; the stored text is left in place.
     return null;
@@ -73,10 +81,11 @@ export function workspaceMemory(
 ): WorkspaceMemory {
   if (!storage || !hostKey) return { read: () => null, write: () => {} };
   const storageKey = STORAGE_PREFIX + hostKey;
-  const write = ({ arrangement, layouts, current }: Workspace) => {
+  const write = ({ arrangement, layouts, current, links }: Workspace) => {
     const { active, ...arranged } = arrangement;
     try {
-      const stored = { version: STORED_VERSION, arrangement: arranged, active, layouts, current };
+      const kept = { arrangement: arranged, active, layouts, current, links };
+      const stored = { version: STORED_VERSION, ...kept };
       storage.setItem(storageKey, JSON.stringify(stored));
     } catch (error) {
       console.warn(`chart-workbench: the layouts under "${storageKey}" were not saved`, error);

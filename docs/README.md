@@ -47,6 +47,9 @@ None open.
 - **Chart input**: one security's timeframes and indicators.
 - **Grid**: how many charts show at once and how they are arranged: one, two side by side, two stacked, or four. **Cell**: one chart in the grid. **Active cell**: the one the top bar and tool rail act on.
 - **Saved layout**: a name with a grid and each cell's security, timeframe and indicators. No drawings.
+- **Linked** (timeframe, zoom): a grid's charts that follow the one the reader changes. A linked timeframe is the same timeframe id on every chart that has it; a linked zoom is the same view.
+- **View** (of a chart): the stretch of the time axis on screen, given by its two **edges**. An edge is a bar's time and how many bars past it the edge sits (fractional, negative before it), so another chart can place it on its own bars.
+- **Opening arrangement**: the grid and each cell's security a catalogue host asks to open with (`opens`), in place of the remembered ones.
 - **Timeframe**: one set of bars the host supplies under a label ("Daily", "Weekly"). The library never builds one from another.
 - **Indicator**: a named thing the host supplies that can be added to or removed from the chart: dots or lines on the price, or a pane of its own.
 - **Pane**: a strip of the chart with its own value scale, sharing the time axis: price, volume, and one per pane indicator.

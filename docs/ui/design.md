@@ -53,7 +53,7 @@ One strategy: borders. A menu and the drawing bar are `--cw-canvas` with a `--cw
 | Indicators menu | canvas, line-strong | Empty search ("No indicator named …"), a family with none added, an unavailable row |
 | Drawing bar | canvas, line-strong, the series tokens | Locked (move and delete disabled, restyle allowed) |
 | Security button and its search list | ink, ink-muted, action-subtle (the highlighted row) | Empty result, one security (doesn't open), loading |
-| Grid menu | line-strong, action | The current grid chosen |
+| Grid menu | line-strong, action | The current grid chosen; Link timeframe and Link zoom pressed or not |
 | Layouts menu | ink, line-strong | Unsaved, unchanged (Save disabled), a row asking "Delete?" or "Replace?" in place |
 | Cell | line, action (the active cell's border) | Active, loading, load failed |
 | Tooltip | canvas, ink, ink-muted, line-strong | Shown beside a rail button and under any other after the pointer rests on it or it takes keyboard focus: the control's name, and for a tool how it is used. Not shown on touch, where the name is the button's accessible name |

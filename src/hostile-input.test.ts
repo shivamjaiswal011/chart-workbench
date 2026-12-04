@@ -124,6 +124,21 @@ describe('a host is one kind or the other', () => {
     );
   });
 
+  it('opens on the charts it names', () => {
+    const opens = { grid: 'one', securities: ['TCS'], links: { timeframe: true, zoom: false } };
+    expect(refused({ ...catalogue, opens })).not.toThrow();
+  });
+
+  it('is refused when its opening charts are an unknown grid, the wrong count, unlisted, or unswitched', () => {
+    const opens = { grid: 'one', securities: ['TCS'], links: { timeframe: true, zoom: false } };
+    const opening = (change: object) => refused({ ...catalogue, opens: { ...opens, ...change } });
+    expect(opening({ grid: 'nine' })).toThrow('opens.grid "nine" is unknown');
+    expect(opening({ grid: 'stacked' })).toThrow('opens.securities must name 2 securities');
+    expect(opening({ securities: ['INFY'] })).toThrow('opens.securities "INFY" is not one of');
+    expect(opening({ links: { timeframe: 'yes', zoom: false } })).toThrow('opens.links must give');
+    expect(opening({ links: undefined })).toThrow('opens.links must give');
+  });
+
   it('is refused when it starts with a security it does not list', () => {
     expect(refused({ ...catalogue, startWith: 'INFY' })).toThrow(
       'startWith "INFY" is not one of securities',

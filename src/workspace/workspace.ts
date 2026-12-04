@@ -1,13 +1,15 @@
 import type { ViewMemory } from '../chart/view-memory';
+import type { LinkListeners } from '../chart-controller';
 import { DrawingHub } from '../drawing/drawing-store';
 import type { Time } from '../drawing/model';
-import type { CatalogueHost } from '../host-contract';
+import type { CatalogueHost, Links } from '../host-contract';
 import type { KeyValueStorage } from '../page-storage';
 import type { KeptInputs } from '../securities/security-loads';
 import { SecurityCell } from '../security-cell';
 import { element } from '../ui/controls';
 import { createGridMenu, type GridMenu } from '../ui/grid-menu';
 import { createLayoutsMenu, type LayoutsMenu } from '../ui/layouts-menu';
+import { alignFitted, spreadTimeframe, spreadView, UNLINKED } from './links';
 import { extraHeights } from './row-heights';
 import {
   workspaceMemory,
@@ -18,6 +20,7 @@ import {
   differsFrom,
   findLayout,
   onGrid,
+  opened,
   withCell,
   withoutLayout,
   withSaved,
@@ -53,6 +56,8 @@ function child(parent: HTMLElement, className: string): HTMLElement {
 export class Workspace {
   private state: Remembered;
   private slots: Slot[] = [];
+  /** The cell the pointer last entered or turned the wheel over: the one the reader is moving. */
+  private pointerCell: number | null = null;
   /** Each cell's chart's own height, by cell; undefined while it shows no chart. */
   private ownHeights: (number | undefined)[] = [];
   private readonly memory: WorkspaceMemory;
@@ -68,8 +73,8 @@ export class Workspace {
     const { root, host, storage } = setup;
     this.memory = workspaceMemory(storage, host.storageKey);
     this.hub = new DrawingHub(storage);
-    this.state = this.memory.read() ?? this.fresh();
-    this.gridMenu = createGridMenu(this.setGrid);
+    this.state = this.opening();
+    this.gridMenu = createGridMenu({ pickGrid: this.setGrid, setLinks: this.setLinks });
     this.layoutsMenu = createLayoutsMenu(this.layoutActions());
     const bar = child(root, 'cw-grid-bar');
     this.barHosts = child(bar, 'cw-bar-hosts');
@@ -84,10 +89,25 @@ export class Workspace {
     for (const slot of this.slots) slot.cell.destroy();
   };
 
+  /** What opens: the host's opening arrangement over what is remembered (rule 23), or the remembered one. */
+  private opening(): Remembered {
+    const remembered = this.memory.read();
+    const { opens } = this.setup.host;
+    if (!opens) return remembered ?? this.fresh();
+    const arrangement = opened(opens, remembered?.arrangement ?? null);
+    return { ...(remembered ?? this.fresh()), arrangement, current: null };
+  }
+
   /** The workbench with nothing remembered: one chart on the host's opening security. */
   private fresh(): Remembered {
     const cell = { security: this.setup.host.startWith, timeframe: null, indicators: null };
-    return { arrangement: { grid: 'one', cells: [cell], active: 0 }, layouts: [], current: null };
+    const arrangement = { grid: 'one' as const, cells: [cell], active: 0 };
+    return { arrangement, layouts: [], current: null, links: null };
+  }
+
+  /** The links in force: the reader's, else the host's opening ones, else none (rule 18). */
+  private links(): Links {
+    return this.state.links ?? this.setup.host.opens?.links ?? UNLINKED;
   }
 
   private layoutActions() {
@@ -104,6 +124,18 @@ export class Workspace {
   private setGrid = (grid: Grid): void => {
     this.state = { ...this.state, arrangement: onGrid(this.state.arrangement, grid) };
     this.rebuild();
+  };
+
+  /** A switch flipped: remembered, and one turned on brings the others to the active chart. */
+  private setLinks = (links: Links): void => {
+    const before = this.links();
+    this.state = { ...this.state, links };
+    this.remember();
+    const { active } = this.state.arrangement;
+    const timeframe = this.linkedCells()[active]?.linkedView()?.timeframe;
+    if (links.timeframe && !before.timeframe && timeframe)
+      spreadTimeframe(this.linkedCells(), active, timeframe);
+    if (links.zoom && !before.zoom) spreadView(this.linkedCells(), active);
   };
 
   private switchTo = (name: string): void => {
@@ -140,6 +172,7 @@ export class Workspace {
       for (const each of [slot.box, slot.barHost, slot.railHost]) each.remove();
     }
     this.ownHeights = [];
+    this.pointerCell = null;
     this.cells.dataset.grid = this.state.arrangement.grid;
     this.slots = this.state.arrangement.cells.map((_, index) => this.slot(index));
     this.showActive();
@@ -151,6 +184,11 @@ export class Workspace {
     // Capture: the press that makes a cell active is also the cell's own (a pick, an anchor).
     box.addEventListener('pointerdown', () => this.activate(index), { capture: true });
     box.addEventListener('focusin', () => this.activate(index));
+    for (const type of ['pointerenter', 'wheel'])
+      box.addEventListener(type, () => (this.pointerCell = index), {
+        capture: true,
+        passive: true,
+      });
     const hosts = {
       topBar: child(this.barHosts, 'cw-host'),
       rail: child(this.railHosts, 'cw-host'),
@@ -165,7 +203,35 @@ export class Workspace {
       memory: this.cellMemory(index),
       onHover: (time: Time | null) => this.mirror(index, time),
       onOwnHeight: (height: number | undefined) => this.levelRows(index, height),
+      links: this.linkListeners(index),
     };
+  }
+
+  /** What a cell's chart tells the grid, passed on to the others while linked (rules 19 to 22). */
+  private linkListeners(index: number): LinkListeners {
+    return {
+      onTimeframePicked: (id) => {
+        if (this.links().timeframe) spreadTimeframe(this.linkedCells(), index, id);
+      },
+      // The engine applies a fit on its next frame; until then the view is the old one.
+      onFitted: () =>
+        requestAnimationFrame(() => {
+          if (this.links().zoom)
+            alignFitted(this.linkedCells(), index, this.state.arrangement.active);
+        }),
+      onViewMove: () => {
+        if (this.links().zoom && this.isUnderPointer(index)) spreadView(this.linkedCells(), index);
+      },
+    };
+  }
+
+  private linkedCells(): SecurityCell[] {
+    return this.slots.map((slot) => slot.cell);
+  }
+
+  /** Only the chart under the pointer is being moved by the reader (rules 11 and 22, A9). */
+  private isUnderPointer(index: number): boolean {
+    return this.pointerCell === index;
   }
 
   /** What every cell of the workspace is given alike. */
@@ -207,7 +273,7 @@ export class Workspace {
 
   /** The cursor's time on one cell shown on the others (rule 11); only a real cursor is followed. */
   private mirror(from: number, time: Time | null): void {
-    if (!this.slots[from]?.box.matches(':hover')) return;
+    if (!this.isUnderPointer(from)) return;
     this.slots.forEach((slot, index) => {
       if (index !== from) slot.cell.pointAt(time);
     });
@@ -227,5 +293,6 @@ export class Workspace {
     const saved = current === null ? undefined : findLayout(layouts, current);
     const changed = saved !== undefined && differsFrom(arrangement, saved);
     this.layoutsMenu.show({ layouts, current, changed });
+    this.gridMenu.showLinks(this.links());
   }
 }

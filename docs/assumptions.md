@@ -36,3 +36,13 @@ Everything the design takes as true without evidence in the repo.
 **Assumption.** `localStorage` is available in every host's frame, including a frame built from a string.
 **Breaks if wrong.** Drawings last only until the next rerun.
 **Status.** Held for the first host (2026-12-02): wyckoff-screener's `chart_drawings.js:320` has kept drawings this way since the drills were built. **Test.** Increment 6 in the dashboard.
+
+## A8
+**Assumption.** When linked charts hold different sessions, moving an edge beyond a chart's first or last bar by the leading chart's bars out there keeps each date at the same place on both charts ([securities, grid and saved layouts](algorithms/securities-grid-and-layouts.md), rule 21). Sessions missing inside a chart's history still shift the dates after them by those sessions.
+**Breaks if wrong.** The shorter chart's bars sit under different dates than the longer one's, and a reader compares the wrong sessions.
+**Status.** Held on Rotation (2026-12-04, Chrome, Financial Services against the Nifty 50, 1Y): month labels within a few pixels on Daily and Weekly after a wheel zoom on either chart; the crosshair showed 27 Jul on both at one x. The first draft placed such an edge on the end bar, which would shift every date by the sessions beyond it; it was replaced before it was tested on its own. **Test.** As run; repeat at 10Y, where histories differ most.
+
+## A9
+**Assumption.** The cell the pointer last entered or turned the wheel over is the one the reader is zooming or scrolling, so only its moves are passed on (rule 22).
+**Breaks if wrong.** A move made from the keyboard isn't passed on; a chart's own redraw is passed on while the pointer rests on it (harmless: the same view).
+**Status.** Partly (2026-12-04, Chrome): the first build asked `:hover`, which was false on the chart under the pointer during a wheel (logged), so nothing was passed on; tracking `pointerenter` and `wheel` on each cell passed a wheel on either chart to the other. A drag wasn't checked: the automated drag didn't pan the chart at all. **Test.** The owner drags each chart of the pair by hand.

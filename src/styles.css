@@ -665,6 +665,12 @@
   gap: var(--cw-space);
 }
 
+.cw-link-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cw-space);
+}
+
 .cw-menu:has(.cw-grid-choices) {
   width: auto;
 }

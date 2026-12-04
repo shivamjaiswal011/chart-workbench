@@ -7,6 +7,7 @@ import type { Time } from './drawing/model';
 import type { ChartEngine } from './engine/chart-engine';
 import { createLightweightEngine } from './engine/lightweight-engine';
 import { totalHeight } from './engine/pane-layout';
+import type { BarRange } from './engine/view-edges';
 import type { ChartInput, FixedHost, Timeframe } from './host-contract';
 import { colourResolver, type ColourOf } from './theme';
 import { element } from './ui/controls';
@@ -34,6 +35,8 @@ export interface StageSetup {
   onHover?: (time: Time | null) => void;
   /** Told the chart's own height, before any extra, each time what it shows changes. */
   onOwnHeight?: (height: number) => void;
+  /** Told each time the view moves: a zoom, a scroll, or a redraw. */
+  onViewMove?: () => void;
 }
 
 /** What a stage is asked to show: a timeframe and the reader's indicators. */
@@ -49,6 +52,10 @@ export interface Stage {
   pointAt: (time: Time | null) => void;
   /** Makes the price pane this much taller than its own height, so the chart fills its row. */
   fill: (extraHeight: number) => void;
+  /** The bars on screen, as positions from the first bar, or null before bars are shown. */
+  visibleBars: () => BarRange | null;
+  /** Shows these bar positions (another chart's view placed on this chart's bars). */
+  showBars: (range: BarRange) => void;
   destroy: () => void;
 }
 
@@ -90,6 +97,7 @@ function stageParts(setup: StageSetup): StageParts {
   const theme = engineTheme(root, colourOf);
   const engine = createLightweightEngine({ container: page.chart, theme, timeLabels });
   const drawings = attachDrawingLayer({ ...page, pane: engine.pricePane, store, colourOf });
+  engine.onViewMove(() => setup.onViewMove?.());
   const owned = [page.topBarSlot, page.railSlot];
   return { setup, colourOf, engine, legendLayer, drawings, owned, extraHeight: 0 };
 }
@@ -147,5 +155,6 @@ export function createStage(setup: StageSetup): Stage {
     for (const each of parts.owned) each.remove();
   };
   const show = (view: StageView, keep: 'fit' | 'keep') => showView(parts, view, keep);
-  return { show, pointAt: parts.engine.pointAt, fill: (extra) => fill(parts, extra), destroy };
+  const { pointAt, visibleBars, showBars } = parts.engine;
+  return { show, pointAt, fill: (extra) => fill(parts, extra), visibleBars, showBars, destroy };
 }

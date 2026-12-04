@@ -5,6 +5,7 @@ import {
   findLayout,
   nameProblem,
   onGrid,
+  opened,
   withCell,
   withoutLayout,
   withSaved,
@@ -109,12 +110,19 @@ describe("a workbench's remembered layouts", () => {
     arrangement: { ...onGrid(one, 'side-by-side'), active: 1 },
     layouts: withSaved([], 'A', one),
     current: 'A',
+    links: { timeframe: true, zoom: false },
   };
 
   it('comes back as it was written', () => {
     const storage = memoryStorage();
     workspaceMemory(storage, 'stocks').write(workspace);
     expect(workspaceMemory(storage, 'stocks').read()).toEqual(workspace);
+  });
+
+  it('reads a store written before links as links never set', () => {
+    const stored = { version: 1, arrangement: { grid: 'one', cells: [cell('A')] }, layouts: [] };
+    const storage = memoryStorage(new Map([[KEY, JSON.stringify(stored)]]));
+    expect(workspaceMemory(storage, 'stocks').read()?.links).toBeNull();
   });
 
   it('is nothing when unreadable, of another version, or with a grid that lacks its cells', () => {
@@ -156,5 +164,31 @@ describe("a workbench's remembered layouts", () => {
     expect(workspaceMemory(memoryStorage(), undefined).read()).toBeNull();
     expect(() => workspaceMemory(full, 'stocks').write(workspace)).not.toThrow();
     warn.mockRestore();
+  });
+});
+
+describe("a host's opening arrangement (rule 23)", () => {
+  const opens = {
+    grid: 'stacked' as const,
+    securities: ['Banks', 'NIFTY 50'],
+    links: { timeframe: true, zoom: true },
+  };
+
+  it('sets the grid and the securities, each cell keeping the timeframe remembered for its place', () => {
+    const remembered: Arrangement = {
+      grid: 'side-by-side',
+      cells: [cell('IT', 'W'), cell('NIFTY 50', 'M')],
+      active: 1,
+    };
+    expect(opened(opens, remembered)).toEqual({
+      grid: 'stacked',
+      cells: [cell('Banks', 'W'), cell('NIFTY 50', 'M')],
+      active: 0,
+    });
+  });
+
+  it('opens each cell on its first timeframe when nothing is remembered for its place', () => {
+    expect(opened(opens, one).cells).toEqual([cell('Banks', 'D'), cell('NIFTY 50', null)]);
+    expect(opened(opens, null).cells.map((each) => each.timeframe)).toEqual([null, null]);
   });
 });

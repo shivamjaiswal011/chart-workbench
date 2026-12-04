@@ -135,6 +135,23 @@ export interface Security {
   detail?: string;
 }
 
+/** How many charts show at once and how they are arranged (securities-grid-and-layouts.md, rule 7). */
+export type Grid = 'one' | 'side-by-side' | 'stacked' | 'four';
+
+/** Which of a grid's charts follow the one the reader changes (ADR-0003). */
+export interface Links {
+  timeframe: boolean;
+  zoom: boolean;
+}
+
+/** The grid and each cell's security a catalogue host opens with (rule 23), and its starting links. */
+export interface OpeningArrangement {
+  grid: Grid;
+  /** One listed security id per cell, in reading order. */
+  securities: string[];
+  links: Links;
+}
+
 /** A host that lists securities and loads each on request (securities-grid-and-layouts.md). */
 export interface CatalogueHost {
   securities: Security[];
@@ -142,6 +159,8 @@ export interface CatalogueHost {
   load: (securityId: string) => Promise<ChartInput>;
   /** The security shown when nothing is remembered. */
   startWith: string;
+  /** The charts to open with, whatever is remembered; their timeframes and indicators are still the reader's. */
+  opens?: OpeningArrangement;
   anchorBy?: 'time' | 'position';
   timeLabels?: 'dates' | 'barNumbers';
   storageKey?: string;

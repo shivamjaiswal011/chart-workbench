@@ -17,6 +17,7 @@ Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timef
 | `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
 | `timeLabels` | `dates` or `barNumbers` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates |
 | `storageKey` | text, optional | Where the reader's state is kept (P6) |
+| `opens` | `{ grid, securities, links }`, optional, catalogue host only | The grid and each cell's security to open with, and the links to start with ([securities, grid and saved layouts](securities-grid-and-layouts.md), rules 18 to 23) |
 
 A **plot** is one of:
 
@@ -35,7 +36,7 @@ A point is `{ time, value }`, or `{ time }` alone for a gap. `colour` is a token
 1. **Every plot's points carry the times of their timeframe's bars**, so the engine can line them up. A time that isn't a bar's is dropped, with one console warning per plot.
 2. **Indicators shown at start** are those marked `shownAtStart`, unless the reader's remembered set exists under the storage key, which then wins. An id in the remembered set that the host no longer sends is forgotten.
 3. **Order**: price indicators paint in the host's order; panes stack under volume in the order the reader added them.
-4. **A bad input** throws at `create`, naming the field: no timeframes; a bar that is missing, missing a field, or not after the one before it; two timeframes or two indicators with one id; an indicator without `plots`; a plot of an unknown kind; a plot's points out of time order or sharing a time; a pane indicator whose plots on a timeframe hold no line, histogram or strip (its dots would have nothing to sit on, and its pane no scale); a host of neither kind or both. Nothing is drawn half-way. A bad chart input from `load` is shown in its cell as a failed load, with the field's name.
+4. **A bad input** throws at `create`, naming the field: no timeframes; a bar that is missing, missing a field, or not after the one before it; two timeframes or two indicators with one id; an indicator without `plots`; a plot of an unknown kind; a plot's points out of time order or sharing a time; a pane indicator whose plots on a timeframe hold no line, histogram or strip (its dots would have nothing to sit on, and its pane no scale); a host of neither kind or both; an `opens` whose grid is unknown, whose securities aren't one listed id per cell, or whose links aren't true or false. Nothing is drawn half-way. A bad chart input from `load` is shown in its cell as a failed load, with the field's name.
 5. `create` returns `{ destroy, showIndicator }`. A host that needs to change the input destroys and creates again. `showIndicator(id)` puts an indicator on the chart as if the reader had ticked it, or shows it if hidden: for a control outside the chart (the first host's state chips). A catalogue host's workbench ignores it.
 
 ## Edge cases

@@ -1,0 +1,179 @@
+import {
+  CandlestickSeries,
+  createChart,
+  createSeriesMarkers,
+  HistogramSeries,
+  LineSeries,
+} from 'lightweight-charts';
+import type { IChartApi, ISeriesApi, SeriesType, Time as EngineTime } from 'lightweight-charts';
+import type { Time } from '../drawing/model';
+import type { Bar, Plot, PlotPoint } from '../host-contract';
+import {
+  FIRST_INDICATOR_PANE,
+  PRICE_PANE,
+  VOLUME_PANE,
+  type ChartContent,
+  type EngineTheme,
+} from './chart-engine';
+import { engineMarkers } from './markers';
+import { paneHeights, totalHeight } from './pane-layout';
+import {
+  candleOptions,
+  chartOptions,
+  guideOptions,
+  histogramOptions,
+  LEGEND_MARGINS,
+  lineOptions,
+  STRIP_MARGINS,
+  stripOptions,
+} from './series-options';
+
+// Content drawn onto Lightweight Charts v5: one chart, a pane per reading.
+
+export type Series = ISeriesApi<SeriesType>;
+
+/** What the engine is created with: where it draws and how it looks. */
+export interface EngineSetup {
+  container: HTMLElement;
+  theme: EngineTheme;
+  timeLabels: 'dates' | 'barNumbers';
+}
+
+/** One chart being drawn: the vendor's chart, its candles, and each pane's first value series. */
+export interface Drawn {
+  chart: IChartApi;
+  candles: Series;
+  /** Pane index -> the series a pane's dots sit on. */
+  markerSeries: Map<number, Series>;
+  bars: Bar[];
+  theme: EngineTheme;
+}
+
+// Value series first: a pane's dots need the line they sit on, and its scale takes the first series' format.
+const DRAW_ORDER = { line: 0, histogram: 0, strip: 0, guide: 1, dots: 2, arrows: 2 } as const;
+const STRIP_VALUE = 1;
+
+export const engineTime = (time: Time) => time as EngineTime;
+/** A bar that closed at or above its open. */
+const isUpBar = (bar: Bar) => bar.close >= bar.open;
+
+function valuePoints(points: PlotPoint[]) {
+  return points.map(({ time, value, colour }) =>
+    value === undefined
+      ? { time: engineTime(time) }
+      : { time: engineTime(time), value, color: colour },
+  );
+}
+
+function addCandles(drawn: Omit<Drawn, 'candles'>): Series {
+  const candles = drawn.chart.addSeries(CandlestickSeries, candleOptions(drawn.theme), PRICE_PANE);
+  candles.setData(drawn.bars.map((bar) => ({ ...bar, time: engineTime(bar.time) })));
+  return candles;
+}
+
+function addVolume(drawn: Drawn): void {
+  const { chart, bars, theme } = drawn;
+  const volume = chart.addSeries(HistogramSeries, histogramOptions('compact'), VOLUME_PANE);
+  volume.priceScale().applyOptions(LEGEND_MARGINS);
+  const tint = (bar: Bar) => (isUpBar(bar) ? theme.upVolume : theme.downVolume);
+  volume.setData(
+    bars.map((bar) => ({ time: engineTime(bar.time), value: bar.volume, color: tint(bar) })),
+  );
+  drawn.markerSeries.set(VOLUME_PANE, volume);
+  const partCount = Math.max(0, ...bars.map((bar) => bar.volumeParts?.length ?? 0));
+  for (let part = 0; part < partCount; part++) addVolumePart(drawn, part);
+}
+
+/** A part drawn inside the volume bar on the same scale, in the solid colour. */
+function addVolumePart(drawn: Drawn, part: number): void {
+  const { chart, bars, theme } = drawn;
+  const series = chart.addSeries(HistogramSeries, histogramOptions('compact'), VOLUME_PANE);
+  const solid = (bar: Bar) => (isUpBar(bar) ? theme.up : theme.down);
+  const points = bars.map((bar) => {
+    const value = bar.volumeParts?.[part]?.value;
+    return value === undefined
+      ? { time: engineTime(bar.time) }
+      : { time: engineTime(bar.time), value, color: solid(bar) };
+  });
+  series.setData(points);
+}
+
+function addMarks(
+  drawn: Drawn,
+  pane: number,
+  plot: Extract<Plot, { kind: 'dots' | 'arrows' }>,
+): void {
+  // A pane's dots sit on its first value series; the input check guarantees there is one.
+  const series = pane === PRICE_PANE ? drawn.candles : drawn.markerSeries.get(pane);
+  if (!series)
+    throw new Error(`chart-workbench: pane ${pane} has ${plot.kind} and no series for them`);
+  createSeriesMarkers(
+    series,
+    engineMarkers(plot.marks, { kind: plot.kind, colour: drawn.theme.marker }),
+  );
+}
+
+type ValuePlot = Extract<Plot, { kind: 'line' | 'histogram' | 'strip' }>;
+
+function createValueSeries(drawn: Drawn, pane: number, plot: ValuePlot): Series {
+  if (plot.kind === 'line') return drawn.chart.addSeries(LineSeries, lineOptions(plot), pane);
+  if (plot.kind === 'histogram')
+    return drawn.chart.addSeries(HistogramSeries, histogramOptions(plot.format), pane);
+  return drawn.chart.addSeries(HistogramSeries, stripOptions(), pane);
+}
+
+/** A strip's bar is full height wherever the session has a colour. */
+function stripPoints(points: PlotPoint[]): PlotPoint[] {
+  return points.map((point) => ({ ...point, value: point.colour ? STRIP_VALUE : undefined }));
+}
+
+function addValueSeries(drawn: Drawn, pane: number, plot: ValuePlot): void {
+  const series = createValueSeries(drawn, pane, plot);
+  series.setData(valuePoints(plot.kind === 'strip' ? stripPoints(plot.points) : plot.points));
+  if (pane !== PRICE_PANE)
+    series.priceScale().applyOptions(plot.kind === 'strip' ? STRIP_MARGINS : LEGEND_MARGINS);
+  if (!drawn.markerSeries.has(pane)) drawn.markerSeries.set(pane, series);
+}
+
+function addGuide(drawn: Drawn, pane: number, plot: Extract<Plot, { kind: 'guide' }>): void {
+  const guide = drawn.chart.addSeries(LineSeries, guideOptions(plot.colour), pane);
+  guide.setData(drawn.bars.map((bar) => ({ time: engineTime(bar.time), value: plot.value })));
+}
+
+function addPlot(drawn: Drawn, pane: number, plot: Plot): void {
+  if (plot.kind === 'dots' || plot.kind === 'arrows') addMarks(drawn, pane, plot);
+  else if (plot.kind === 'guide') addGuide(drawn, pane, plot);
+  else addValueSeries(drawn, pane, plot);
+}
+
+function addPlots(drawn: Drawn, pane: number, plots: Plot[]): void {
+  const order = (plot: Plot) => DRAW_ORDER[plot.kind];
+  [...plots].sort((a, b) => order(a) - order(b)).forEach((plot) => addPlot(drawn, pane, plot));
+}
+
+function createSizedChart(setup: EngineSetup, content: ChartContent): IChartApi {
+  const height = totalHeight(content);
+  setup.container.style.height = `${height}px`;
+  const size = { width: setup.container.clientWidth, height };
+  return createChart(setup.container, { ...chartOptions(setup.theme, setup.timeLabels), ...size });
+}
+
+/** Draws the content on a new chart in the container, fitted to its bars. */
+export function draw(setup: EngineSetup, content: ChartContent): Drawn {
+  const chart = createSizedChart(setup, content);
+  const started = {
+    chart,
+    bars: content.bars,
+    theme: setup.theme,
+    markerSeries: new Map<number, Series>(),
+  };
+  const drawn: Drawn = { ...started, candles: addCandles(started) };
+  addVolume(drawn);
+  addPlots(drawn, PRICE_PANE, content.pricePlots);
+  content.panes.forEach((pane, index) => addPlots(drawn, FIRST_INDICATOR_PANE + index, pane.plots));
+  // In proportion, all at once: pixel heights set pane by pane resized each other.
+  const panes = chart.panes();
+  paneHeights(content).forEach((height, index) => panes[index]?.setStretchFactor(height));
+  chart.timeScale().fitContent();
+  return drawn;
+}

@@ -1,5 +1,6 @@
 import type { Time } from '../drawing/model';
 import type { Bar, Plot } from '../host-contract';
+import type { BarRange } from './view-edges';
 
 /** The colours and sizes the engine paints with, already resolved from the tokens. */
 export interface EngineTheme {
@@ -82,6 +83,12 @@ export interface ChartEngine {
   pointAt: (time: Time | null) => void;
   /** Calls the listener with the hovered bar, or null when the cursor leaves. */
   onHover: (listener: (hover: Hover | null) => void) => void;
+  /** The bars on screen, as positions from the first bar, or null before a chart is shown. */
+  visibleBars: () => BarRange | null;
+  /** Shows these bar positions; they may reach past either end. */
+  showBars: (range: BarRange) => void;
+  /** Calls the listener whenever the view moves: a zoom, a scroll, or a redraw. */
+  onViewMove: (listener: () => void) => void;
   /** Each pane's top edge in pixels from the chart's top: price, volume, then the content's panes. */
   paneTops: () => number[];
   destroy: () => void;

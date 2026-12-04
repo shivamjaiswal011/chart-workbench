@@ -1,7 +1,7 @@
 import type { IndicatorSet } from '../chart/indicator-set';
+import type { Grid, OpeningArrangement } from '../host-contract';
 
-/** How many charts show at once and how they are arranged (securities-grid-and-layouts.md, rule 7). */
-export type Grid = 'one' | 'side-by-side' | 'stacked' | 'four';
+export type { Grid } from '../host-contract';
 
 export const GRIDS: readonly Grid[] = ['one', 'side-by-side', 'stacked', 'four'];
 export const CELL_COUNT: Record<Grid, number> = { one: 1, 'side-by-side': 2, stacked: 2, four: 4 };
@@ -42,6 +42,18 @@ export function onGrid(arrangement: Arrangement, grid: Grid): Arrangement {
   if (active >= count) kept[count - 1] = activeView;
   while (kept.length < count) kept.push({ ...activeView });
   return { grid, cells: kept, active: Math.min(active, count - 1) };
+}
+
+/**
+ * The host's opening arrangement (rule 23): its grid and securities, each cell keeping the
+ * timeframe and indicators remembered for its place.
+ */
+export function opened(opens: OpeningArrangement, remembered: Arrangement | null): Arrangement {
+  const cells = opens.securities.map((security, index) => {
+    const kept = remembered?.cells[index];
+    return { security, timeframe: kept?.timeframe ?? null, indicators: kept?.indicators ?? null };
+  });
+  return { grid: opens.grid, cells, active: 0 };
 }
 
 /** The arrangement with one cell's view changed. */
