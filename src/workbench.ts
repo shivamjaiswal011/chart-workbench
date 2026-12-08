@@ -93,7 +93,7 @@ function drawFixed(root: HTMLElement, host: FixedHost): Drawn {
   const storage = pageStorage();
   const memory = viewMemory(storage, host.storageKey);
   const remembered = memory.read();
-  const opensOn = chosenTimeframe(input.timeframes, remembered.timeframe);
+  const opensOn = chosenTimeframe(input, remembered.timeframe);
   if (!opensOn) {
     showMessage(root, noBarsMessage(input.timeframes));
     return NOTHING_DRAWN;

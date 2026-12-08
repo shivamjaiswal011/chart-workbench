@@ -8,7 +8,7 @@ Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `sr
 - A drawing's anchors ([drawings](drawings.md#inputs)).
 
 ## Rules
-1. **The buttons** list the timeframes, each showing its `shortLabel` ("D") where the host gives one, else its label, with the label as its name. One is always chosen: the one remembered under the host's key (`chart-workbench:view:<host key>`) if the host still sends it with bars, else the first that has bars. A timeframe with no bars has a disabled button; if none has bars the chart says so and draws nothing.
+1. **The buttons** list the timeframes, each showing its `shortLabel` ("D") where the host gives one, else its label, with the label as its name. One is always chosen: the one remembered under the host's key (`chart-workbench:view:<host key>`) if the host still sends it with bars, else the host's `opensOn` if it has bars (built 2026-12-08: an intraday host opens on 5 minutes, not on its first button), else the first that has bars. A timeframe with no bars has a disabled button; if none has bars the chart says so and draws nothing.
 2. **A switch** drops a drawing half placed or half dragged, replaces the bars of the price and volume panes, redraws each shown indicator from its plots for that timeframe, and fits the view to the new bars. Zoom doesn't carry over: a bar range on one timeframe means nothing on another.
 3. **An anchor's bar, by time**: the last bar whose time is at or before the anchor's time. On the timeframe the drawing was made on, that is its own bar; on a longer one, the week or month that holds it. Its position on the axis is that bar's index plus `barsPast`.
 4. **An anchor before the first bar** has no bar: the drawing isn't painted on that timeframe.

@@ -115,6 +115,8 @@ export interface Indicator {
 /** One security's timeframes and indicators. */
 export interface ChartInput {
   timeframes: Timeframe[];
+  /** The timeframe shown when the reader has none remembered; the first with bars when left out. */
+  opensOn?: string;
   indicators: Indicator[];
 }
 

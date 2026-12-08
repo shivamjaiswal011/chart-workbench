@@ -13,6 +13,7 @@ Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timef
 | Field | Shape | Meaning |
 |---|---|---|
 | `timeframes` | `[{ id, label, shortLabel, bars }]` | At least one. `shortLabel` is optional: what the timeframe's button shows ("D") in place of its label. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
+| `opensOn` | a timeframe id, optional | The timeframe shown when the reader has none remembered ([timeframes](timeframes.md), rule 1) |
 | `indicators` | `[{ id, name, description, family, placement, shownAtStart, plots, pricePlots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none. `description` is optional words shown when the pointer rests on the indicator's legend row or its row in the menu. `pricePlots`, optional, maps a timeframe id to plots drawn on the price while the indicator is shown: a pane reading's dots and lines on the bars it reads (the first host's seller lines beside its put-call pane) |
 | `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
 | `timeLabels` | `dates`, `barNumbers` or `clock` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates; `clock` is for intraday bars, whose times are epoch seconds in the reader's zone ([timeframes](timeframes.md), edge cases) |

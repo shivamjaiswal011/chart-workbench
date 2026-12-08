@@ -126,7 +126,7 @@ export class SecurityCell {
   }
 
   private showChart(security: Security, input: ChartInput): void {
-    const opensOn = chosenTimeframe(input.timeframes, this.setup.memory.read().timeframe);
+    const opensOn = chosenTimeframe(input, this.setup.memory.read().timeframe);
     if (!opensOn) {
       this.showMessage(`No bars for ${security.name}.`);
       return;
