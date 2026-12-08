@@ -73,6 +73,15 @@
   overflow: hidden;
 }
 
+/* The tool rail is as tall as the charts, never the reverse: in a short container its tools
+   scroll, and the charts keep the height they were given (seen 2026-12-08: the rail's 13 tools
+   held the grid at 396 px in a 370 px container, and the lower chart was cut off). */
+.chart-workbench.cw-fills .cw-rail-hosts {
+  contain: size;
+  width: var(--cw-rail-width);
+  overflow: hidden auto;
+}
+
 /* The workbench's own ring sits outside it: an inset one is painted over by the bars and the top bar. */
 .chart-workbench:focus-visible {
   outline: var(--cw-focus-ring) solid var(--cw-action);
