@@ -3,9 +3,13 @@ import type { ChartContent } from './chart-engine';
 const TIME_AXIS_HEIGHT = 28;
 const SEPARATOR_HEIGHT = 1;
 
-/** Every pane's height, top to bottom: price, volume, then the content's panes. */
+/** Whether the content has a volume pane: none when no bar traded (a volume height of 0). */
+export const showsVolume = (content: ChartContent) => content.volumeHeight > 0;
+
+/** Every pane's height, top to bottom: price, volume if it is shown, then the content's panes. */
 export function paneHeights(content: ChartContent): number[] {
-  return [content.priceHeight, content.volumeHeight, ...content.panes.map((pane) => pane.height)];
+  const volume = showsVolume(content) ? [content.volumeHeight] : [];
+  return [content.priceHeight, ...volume, ...content.panes.map((pane) => pane.height)];
 }
 
 export function totalHeight(content: ChartContent): number {

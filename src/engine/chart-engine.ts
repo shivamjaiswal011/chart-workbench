@@ -28,6 +28,7 @@ export interface PaneContent {
 export interface ChartContent {
   bars: Bar[];
   priceHeight: number;
+  /** 0 when no bar traded: the chart then has no volume pane. */
   volumeHeight: number;
   pricePlots: Plot[];
   panes: PaneContent[];

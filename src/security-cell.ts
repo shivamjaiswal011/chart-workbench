@@ -66,6 +66,8 @@ export class SecurityCell {
   private readonly status: HTMLElement;
   private chart: ChartController | undefined;
   private view: CellView | undefined;
+  /** A host's answer can arrive after the workbench is destroyed; it then draws nothing. */
+  private isDestroyed = false;
 
   constructor(private readonly setup: CellSetup) {
     const { host, box, memory } = setup;
@@ -79,7 +81,10 @@ export class SecurityCell {
     else this.showMessage(`${wanted ?? 'This security'} is no longer listed. Pick another.`);
   }
 
-  destroy = (): void => this.clearView();
+  destroy = (): void => {
+    this.isDestroyed = true;
+    this.clearView();
+  };
 
   /** Makes the chart this much taller, so the cell fills its row (rule 10a). */
   fill = (extraHeight: number): void => this.chart?.fill(extraHeight);
@@ -104,7 +109,7 @@ export class SecurityCell {
     this.picker.showChosen(security);
     this.showLoading(security);
     const outcome = checked(await this.loads.request(security.id));
-    if (outcome.status === 'stale') return;
+    if (outcome.status === 'stale' || this.isDestroyed) return;
     this.setup.box.classList.remove(LOADING);
     this.status.textContent = '';
     if (outcome.status === 'loaded') this.showChart(security, outcome.input);

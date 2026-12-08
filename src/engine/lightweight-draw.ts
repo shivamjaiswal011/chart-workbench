@@ -16,7 +16,7 @@ import {
   type EngineTheme,
 } from './chart-engine';
 import { engineMarkers } from './markers';
-import { paneHeights, totalHeight } from './pane-layout';
+import { paneHeights, showsVolume, totalHeight } from './pane-layout';
 import {
   candleOptions,
   chartOptions,
@@ -168,9 +168,11 @@ export function draw(setup: EngineSetup, content: ChartContent): Drawn {
     markerSeries: new Map<number, Series>(),
   };
   const drawn: Drawn = { ...started, candles: addCandles(started) };
-  addVolume(drawn);
+  if (showsVolume(content)) addVolume(drawn);
   addPlots(drawn, PRICE_PANE, content.pricePlots);
-  content.panes.forEach((pane, index) => addPlots(drawn, FIRST_INDICATOR_PANE + index, pane.plots));
+  // With no volume pane the indicators' panes start where it would have been.
+  const firstPane = showsVolume(content) ? FIRST_INDICATOR_PANE : VOLUME_PANE;
+  content.panes.forEach((pane, index) => addPlots(drawn, firstPane + index, pane.plots));
   // In proportion, all at once: pixel heights set pane by pane resized each other.
   const panes = chart.panes();
   paneHeights(content).forEach((height, index) => panes[index]?.setStretchFactor(height));

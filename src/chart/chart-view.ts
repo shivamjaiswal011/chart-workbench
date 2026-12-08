@@ -64,6 +64,9 @@ const onThePrice = (entry: IndicatorEntry) => [
   ...entry.pricePlots,
 ];
 
+/** Whether any bar traded: an index's bars carry no volume, and the chart then has no volume pane. */
+const hasVolume = (bars: Bar[]) => bars.some((bar) => bar.volume > 0);
+
 export function chartContent(
   state: ChartState,
   root: HTMLElement,
@@ -75,7 +78,7 @@ export function chartContent(
   return {
     bars: state.timeframe.bars,
     priceHeight: numberToken(root, 'price-pane-height'),
-    volumeHeight: numberToken(root, 'volume-pane-height'),
+    volumeHeight: hasVolume(state.timeframe.bars) ? numberToken(root, 'volume-pane-height') : 0,
     pricePlots: shown.flatMap((entry) => resolved(onThePrice(entry))),
     panes: shown.filter(hasPane).map((entry) => ({ height, plots: resolved(entry.plots) })),
   };
@@ -102,7 +105,7 @@ function entryRow(entry: IndicatorEntry, time: Time): LegendEntry {
   return { row, indicatorId: indicator.id, state, description: indicator.description };
 }
 
-/** Each pane's legend for the bar being read: price, volume, then one pane per shown pane indicator. */
+/** Each pane's legend for the bar being read: price, volume if any bar traded, then one pane per shown pane indicator. */
 export function legendRows(
   state: ChartState,
   bar: Bar,
@@ -116,7 +119,8 @@ export function legendRows(
     ...state.entries.filter((entry) => !isOnPrice(entry) && !hasPane(entry)),
   ];
   const paneRows = state.entries.filter(hasPane).map((entry) => [rowOf(entry)]);
-  return [[headline, ...listedOnPrice.map(rowOf)], [{ row: volumeRow(bar) }], ...paneRows];
+  const volumeRows = hasVolume(state.timeframe.bars) ? [[{ row: volumeRow(bar) }]] : [];
+  return [[headline, ...listedOnPrice.map(rowOf)], ...volumeRows, ...paneRows];
 }
 
 /** What the legends need: where they sit, the engine they follow, and what they read. */
