@@ -24,3 +24,4 @@ Date: YYYY-MM-DD
 | [0001](0001-engine-packaging-and-scope.md) | A TypeScript package on Lightweight Charts v5, shipped as one file, with our own drawing tools | accepted 2026-12-02 |
 | [0002](0002-securities-grid-and-saved-layouts.md) | Picking a security in the chart, a grid of charts, and saved layouts | accepted 2026-12-02 |
 | [0003](0003-linked-cells-and-an-opening-arrangement.md) | Linked timeframe and zoom across a grid's charts, and a host that names the charts to open with | accepted 2026-12-04 |
+| [0004](0004-a-host-with-intraday-bars-and-its-own-height.md) | Intraday bars as epoch seconds with clock labels, a host that gives the height, two stacked charts on a phone | proposed 2026-12-08 |
