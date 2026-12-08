@@ -4,7 +4,7 @@ import type { LegendActions } from './chart/legend-view';
 import { attachDrawingLayer, type DrawingLayer } from './drawing/drawing-layer';
 import type { DrawingStore } from './drawing/drawing-store';
 import type { Time } from './drawing/model';
-import type { ChartEngine } from './engine/chart-engine';
+import type { ChartContent, ChartEngine } from './engine/chart-engine';
 import { createLightweightEngine } from './engine/lightweight-engine';
 import { totalHeight } from './engine/pane-layout';
 import type { BarRange } from './engine/view-edges';
@@ -119,12 +119,16 @@ function followHover(parts: StageParts, state: ChartState): void {
   });
 }
 
+/** The content with the extra height the chart has been asked to take, on its price pane. */
+function filledContent(parts: StageParts, content: ChartContent): ChartContent {
+  return { ...content, priceHeight: content.priceHeight + parts.extraHeight };
+}
+
 /** Draws the state at the chart's own height plus the extra it has been asked to take. */
 function draw(parts: StageParts, state: ChartState, keep: 'fit' | 'keep'): void {
   const content = chartContent(state, parts.setup.root, parts.colourOf);
   parts.setup.onOwnHeight?.(totalHeight(content));
-  const filled = { ...content, priceHeight: content.priceHeight + parts.extraHeight };
-  parts.engine.show(filled, keep);
+  parts.engine.show(filledContent(parts, content), keep);
   followHover(parts, state);
   parts.shown = state;
 }
@@ -140,11 +144,17 @@ function showView(parts: StageParts, view: StageView, keep: 'fit' | 'keep'): voi
   parts.drawings.showTimeline(axis, timeframe.bars);
 }
 
-/** Redraws at another height; the bars on screen and the drawings in hand stay as they are. */
+/**
+ * Another height: the chart is resized, not redrawn, so the view the reader has (or the first
+ * fit, which the engine hasn't laid out yet) stays, and the legends move to the new pane tops.
+ */
 function fill(parts: StageParts, extraHeight: number): void {
   if (extraHeight === parts.extraHeight) return;
   parts.extraHeight = extraHeight;
-  if (parts.shown) draw(parts, parts.shown, 'keep');
+  if (!parts.shown) return;
+  const content = chartContent(parts.shown, parts.setup.root, parts.colourOf);
+  parts.engine.resize(filledContent(parts, content));
+  followHover(parts, parts.shown);
 }
 
 export function createStage(setup: StageSetup): Stage {

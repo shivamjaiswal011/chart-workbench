@@ -3,7 +3,7 @@ import { lastIndexAtOrBefore } from '../drawing/anchor-position';
 import type { Time } from '../drawing/model';
 import type { Bar } from '../host-contract';
 import { PRICE_PANE, type ChartContent, type ChartEngine, type Hover } from './chart-engine';
-import { draw, engineTime, type Drawn, type EngineSetup } from './lightweight-draw';
+import { draw, engineTime, resize, type Drawn, type EngineSetup } from './lightweight-draw';
 import { paneTops } from './pane-layout';
 import { createOverlay, createPricePane, type Overlay } from './price-pane';
 import { scalePriceOnWheel } from './price-wheel';
@@ -89,6 +89,12 @@ class LightweightEngine implements ChartEngine {
     };
     this.showing = showWithHover(this.setup, content, hooks);
     if (range) this.showing.drawn.chart.timeScale().setVisibleLogicalRange(range);
+  };
+
+  resize = (content: ChartContent): void => {
+    if (!this.showing) return;
+    resize(this.setup, this.showing.drawn.chart, content);
+    this.showing = { ...this.showing, content };
   };
 
   onHover = (listener: (hover: Hover | null) => void): void => {

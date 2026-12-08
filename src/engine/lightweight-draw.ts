@@ -158,6 +158,20 @@ function createSizedChart(setup: EngineSetup, content: ChartContent): IChartApi 
   return createChart(setup.container, { ...chartOptions(setup.theme, setup.timeLabels), ...size });
 }
 
+/** Each pane's share of the chart's height. In proportion, all at once: pixel heights set pane by pane resized each other. */
+function sharePanes(chart: IChartApi, content: ChartContent): void {
+  const panes = chart.panes();
+  paneHeights(content).forEach((height, index) => panes[index]?.setStretchFactor(height));
+}
+
+/** Gives a drawn chart the content's heights; its bars, plots and view stay as they are. */
+export function resize(setup: EngineSetup, chart: IChartApi, content: ChartContent): void {
+  const height = totalHeight(content);
+  setup.container.style.height = `${height}px`;
+  chart.applyOptions({ height });
+  sharePanes(chart, content);
+}
+
 /** Draws the content on a new chart in the container, fitted to its bars. */
 export function draw(setup: EngineSetup, content: ChartContent): Drawn {
   const chart = createSizedChart(setup, content);
@@ -173,9 +187,7 @@ export function draw(setup: EngineSetup, content: ChartContent): Drawn {
   // With no volume pane the indicators' panes start where it would have been.
   const firstPane = showsVolume(content) ? FIRST_INDICATOR_PANE : VOLUME_PANE;
   content.panes.forEach((pane, index) => addPlots(drawn, firstPane + index, pane.plots));
-  // In proportion, all at once: pixel heights set pane by pane resized each other.
-  const panes = chart.panes();
-  paneHeights(content).forEach((height, index) => panes[index]?.setStretchFactor(height));
+  sharePanes(chart, content);
   chart.timeScale().fitContent();
   return drawn;
 }

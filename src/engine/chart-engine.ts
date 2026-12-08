@@ -77,6 +77,8 @@ export interface ChartEngine {
    * bars on screen where they were, for a change that isn't a new set of bars.
    */
   show: (content: ChartContent, view: 'fit' | 'keep') => void;
+  /** Gives the shown chart this content's pane heights; its bars, plots and view stay as they are. */
+  resize: (content: ChartContent) => void;
   /**
    * Puts the crosshair on the bar holding the time, as if hovered there, or takes it away for
    * null or a time before the first bar: how one chart of a grid follows another's cursor.

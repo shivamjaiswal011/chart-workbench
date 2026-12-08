@@ -726,6 +726,11 @@
     display: none;
   }
 
+  /* Saved layouts are arrangements of the grid, which a narrow container can't change. */
+  .cw-grid-bar > .cw-menu-holder {
+    display: none;
+  }
+
   /* The grid's shared rail is hidden too; the active chart's "Draw" opens it over the charts. */
   .cw-rail-hosts .cw-rail-slot {
     display: none;
