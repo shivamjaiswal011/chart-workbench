@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart workbench demo: intraday, filled, stacked</title>
+<style>
+  /* The demo page's own frame; the chart's values are in src/tokens.css. */
+  :root { color-scheme: light dark; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; font: 15px/1.5 system-ui, sans-serif;
+         background: light-dark(#f6f6f7, #0b0b0b); color: light-dark(#191919, #efefef); }
+  p { margin: 8px 16px; }
+  #chart { flex: 1; min-height: 0; border-top: 1px solid light-dark(#c2c2c2, #474747); }
+</style>
+</head>
+<body>
+  <p>ADR-0004: two made-up intraday securities, opened stacked and linked, clock labels, in a container that takes the rest of the window.</p>
+  <div id="chart"></div>
+  <script src="../dist/chart-workbench.js"></script>
+  <script>
+    // 2 Dec 2026 09:15 as a clock host sends it: the epoch second of 09:15 UTC.
+    const OPEN = Date.UTC(2026, 11, 2, 9, 15) / 1000;
+    const SESSION_MINUTES = 375;
+    function bars(minutes, start, drift) {
+      const made = [];
+      let price = start;
+      for (let at = 0; at < SESSION_MINUTES; at += minutes) {
+        const close = price + Math.sin(at / 40) * drift + Math.cos(at / 7) * drift * 0.4;
+        const high = Math.max(price, close) + drift * 0.3;
+        const low = Math.min(price, close) - drift * 0.3;
+        made.push({ time: OPEN + at * 60, open: price, high, low, close, volume: 1000 + (at % 50) * 40 });
+        price = close;
+      }
+      return made;
+    }
+    const input = (start, drift) => ({
+      timeframes: [1, 5, 15].map((m) => ({ id: `${m}m`, label: `${m} minutes`, shortLabel: `${m}m`, bars: bars(m, start, drift) })),
+      indicators: [],
+    });
+    const inputs = { option: input(200, 4), index: input(25600, 12) };
+    ChartWorkbench.create(document.getElementById('chart'), {
+      securities: [{ id: 'option', name: 'NIFTY 25600 PE' }, { id: 'index', name: 'NIFTY' }],
+      load: (id) => Promise.resolve(inputs[id]),
+      startWith: 'option',
+      opens: { grid: 'stacked', securities: ['option', 'index'], links: { timeframe: true, zoom: true } },
+      height: 'fill',
+      timeLabels: 'clock',
+      storageKey: 'demo-intraday',
+    });
+  </script>
+</body>
+</html>

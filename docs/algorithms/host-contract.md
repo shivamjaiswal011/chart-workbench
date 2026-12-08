@@ -15,8 +15,9 @@ Both give `anchorBy`, `timeLabels` and `storageKey`. A **chart input** is `timef
 | `timeframes` | `[{ id, label, shortLabel, bars }]` | At least one. `shortLabel` is optional: what the timeframe's button shows ("D") in place of its label. A bar is `{ time, open, high, low, close, volume, volumeParts }`; `volumeParts` is optional, `[{ value, label }]` drawn inside the volume bar (wyckoff-screener's delivered shares) |
 | `indicators` | `[{ id, name, description, family, placement, shownAtStart, plots, pricePlots, unavailable }]` | `placement` is `price` or `pane`. `plots` maps a timeframe id to that timeframe's plots; `unavailable` maps a timeframe id to the reason it has none. `description` is optional words shown when the pointer rests on the indicator's legend row or its row in the menu. `pricePlots`, optional, maps a timeframe id to plots drawn on the price while the indicator is shown: a pane reading's dots and lines on the bars it reads (the first host's seller lines beside its put-call pane) |
 | `anchorBy` | `time` or `position` | [Timeframes](timeframes.md), rules 3 and 6 |
-| `timeLabels` | `dates` or `barNumbers` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates |
+| `timeLabels` | `dates`, `barNumbers` or `clock` | `barNumbers` shows "Bar 12" on the axis and in the legend, for a chart that hides its dates; `clock` is for intraday bars, whose times are epoch seconds in the reader's zone ([timeframes](timeframes.md), edge cases) |
 | `storageKey` | text, optional | Where the reader's state is kept (P6) |
+| `height` | `fill`, optional, catalogue host only | The workbench is as tall as its container and the grid's rows share that height ([securities, grid and saved layouts](securities-grid-and-layouts.md), rule 10b) |
 | `opens` | `{ grid, securities, links }`, optional, catalogue host only | The grid and each cell's security to open with, and the links to start with ([securities, grid and saved layouts](securities-grid-and-layouts.md), rules 18 to 23) |
 
 A **plot** is one of:

@@ -115,6 +115,11 @@ describe('a host is one kind or the other', () => {
     }
   });
 
+  it('takes a height of fill or none, and refuses any other', () => {
+    expect(refused({ ...catalogue, height: 'fill' })).not.toThrow();
+    expect(refused({ ...catalogue, height: 400 })).toThrow(/height "400" is unknown/);
+  });
+
   it('is refused as a catalogue with no securities, a repeated id, or no loader', () => {
     expect(refused({ ...catalogue, securities: [] })).toThrow('securities must hold');
     const twice = [catalogue.securities[0], catalogue.securities[0]];

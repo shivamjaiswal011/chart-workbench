@@ -7,7 +7,7 @@ import {
 } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, SeriesType, Time as EngineTime } from 'lightweight-charts';
 import type { Time } from '../drawing/model';
-import type { Bar, Plot, PlotPoint } from '../host-contract';
+import type { Bar, Plot, PlotPoint, TimeLabels } from '../host-contract';
 import {
   FIRST_INDICATOR_PANE,
   PRICE_PANE,
@@ -36,7 +36,7 @@ export type Series = ISeriesApi<SeriesType>;
 export interface EngineSetup {
   container: HTMLElement;
   theme: EngineTheme;
-  timeLabels: 'dates' | 'barNumbers';
+  timeLabels: TimeLabels;
 }
 
 /** One chart being drawn: the vendor's chart, its candles, and each pane's first value series. */

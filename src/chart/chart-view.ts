@@ -1,6 +1,6 @@
 import type { Time } from '../drawing/model';
 import type { ChartContent, ChartEngine, EngineTheme, Hover } from '../engine/chart-engine';
-import type { Bar, Plot, Timeframe } from '../host-contract';
+import type { Bar, Plot, Timeframe, TimeLabels } from '../host-contract';
 import { numberToken, textToken, withOpacity, type ColourOf } from '../theme';
 import type { IndicatorEntry } from './indicator-set';
 import { greyedRow, indicatorRow, priceHeadline, volumeRow, type LegendRow } from './legend-model';
@@ -15,7 +15,7 @@ import {
 export interface ChartState {
   timeframe: Timeframe;
   entries: IndicatorEntry[];
-  timeLabels: 'dates' | 'barNumbers';
+  timeLabels: TimeLabels;
 }
 
 /** The resolved theme the engine paints with (P5). */

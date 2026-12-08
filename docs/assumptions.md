@@ -46,3 +46,13 @@ Everything the design takes as true without evidence in the repo.
 **Assumption.** The cell the pointer last entered or turned the wheel over is the one the reader is zooming or scrolling, so only its moves are passed on (rule 22).
 **Breaks if wrong.** A move made from the keyboard isn't passed on; a chart's own redraw is passed on while the pointer rests on it (harmless: the same view).
 **Status.** Partly (2026-12-04, Chrome): the first build asked `:hover`, which was false on the chart under the pointer during a wheel (logged), so nothing was passed on; tracking `pointerenter` and `wheel` on each cell passed a wheel on either chart to the other. A drag wasn't checked: the automated drag didn't pan the chart at all. **Test.** The owner drags each chart of the pair by hand.
+
+## A10
+**Assumption.** The crosshair and view links of ADR-0003, built on daily bars, behave the same on intraday bars whose times are epoch seconds ([ADR-0004](decisions/0004-a-host-with-intraday-bars-and-its-own-height.md)).
+**Breaks if wrong.** The hover or zoom drifts between two linked intraday charts.
+**Status.** Held (2026-12-08, Chrome, `demo/intraday.html`, 1440 wide, 5-minute bars): the crosshair showed 12:30 on both charts at one x, and both showed the same span after a timeframe switch. A wheel zoom and a drag weren't checked there. **Test.** The first real host (artha-engine's trade review).
+
+## A11
+**Assumption.** Sharing a filled height equally between two rows is what a reader wants when one chart has more panes than the other (rule 10b).
+**Breaks if wrong.** The chart with more panes has a cramped price pane beside a roomy one.
+**Status.** Unverified: the first host's charts have the same panes. **Test.** The first host that shows an indicator pane under one of two stacked charts.

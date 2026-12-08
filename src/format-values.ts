@@ -1,5 +1,5 @@
 import type { Time } from './drawing/model';
-import type { ValueFormat } from './host-contract';
+import type { TimeLabels, ValueFormat } from './host-contract';
 
 const MINUS = '−';
 const PRICE_FORMAT = new Intl.NumberFormat('en-US', {
@@ -10,6 +10,15 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'UTC',
+});
+const CLOCK_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
   timeZone: 'UTC',
 });
 const COMPACT_STEPS: [number, string][] = [
@@ -45,11 +54,12 @@ export function formatValue(value: number, format: ValueFormat = 'number'): stri
   return format === 'compact' ? formatCompact(value) : formatPrice(value);
 }
 
-/** A bar's time for the legend: "12 Nov 2026", or "Bar 12" where dates are hidden. */
-export function formatTimeLabel(time: Time, timeLabels: 'dates' | 'barNumbers'): string {
+/** A bar's time for the legend: "12 Nov 2026", "Bar 12" where dates are hidden, or "2 Dec 2026, 10:50" for an intraday bar. */
+export function formatTimeLabel(time: Time, timeLabels: TimeLabels): string {
   if (timeLabels === 'barNumbers') return `Bar ${time}`;
   const date = new Date(typeof time === 'number' ? time * 1000 : `${time}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? String(time) : DATE_FORMAT.format(date);
+  if (Number.isNaN(date.getTime())) return String(time);
+  return (timeLabels === 'clock' ? CLOCK_FORMAT : DATE_FORMAT).format(date);
 }
 
 /** A price change with its sign always shown: "+10.00", "−5.00". */

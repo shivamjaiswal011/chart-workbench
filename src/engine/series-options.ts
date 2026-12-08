@@ -1,7 +1,7 @@
 import { CrosshairMode, LineStyle, LineType } from 'lightweight-charts';
 import type { Time as EngineTime } from 'lightweight-charts';
 import { formatValue } from '../format-values';
-import type { LinePlot, ValueFormat } from '../host-contract';
+import type { LinePlot, TimeLabels, ValueFormat } from '../host-contract';
 import type { EngineTheme } from './chart-engine';
 
 const THIN = 1;
@@ -37,10 +37,21 @@ function barNumberLabels() {
   };
 }
 
+/** Intraday bars: the axis shows clock times, and the date where a day turns (ADR-0004). */
+function clockLabels() {
+  return { timeScale: { timeVisible: true, secondsVisible: false }, localization: {} };
+}
+
+const DATE_LABELS = { timeScale: {}, localization: {} };
+
+function timeLabelOptions(timeLabels: TimeLabels) {
+  if (timeLabels === 'barNumbers') return barNumberLabels();
+  return timeLabels === 'clock' ? clockLabels() : DATE_LABELS;
+}
+
 /** The chart's own options: colours, the scale's fixed width, and how times are labelled. */
-export function chartOptions(theme: EngineTheme, timeLabels: 'dates' | 'barNumbers') {
-  const labels =
-    timeLabels === 'barNumbers' ? barNumberLabels() : { timeScale: {}, localization: {} };
+export function chartOptions(theme: EngineTheme, timeLabels: TimeLabels) {
+  const labels = timeLabelOptions(timeLabels);
   return {
     layout: layoutOptions(theme),
     grid: { vertLines: { color: theme.line }, horzLines: { color: theme.line } },

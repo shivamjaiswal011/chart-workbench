@@ -19,6 +19,7 @@ Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `sr
 ## Edge cases
 - One timeframe: no buttons are shown.
 - Times as dates compare as text (`YYYY-MM-DD` sorts in date order); numeric times compare as numbers. A host must not mix the two across its timeframes.
+- **Intraday bars** ([ADR-0004](../decisions/0004-a-host-with-intraday-bars-and-its-own-height.md), built 2026-12-08): a host with `timeLabels: 'clock'` sends each bar's time as epoch seconds, moved into the zone the reader should see. The axis shows clock times, with the date where a day turns; legends read "2 Dec 2026 10:50". Rule 3 holds as written: a 5-minute anchor at 10:50 sits on the 15-minute bar that starts at 10:45.
 
 ## Tests
 - The chosen timeframe: remembered, first, skipping one with no bars, none; the memory under its key, with no key, with no storage, unreadable (`timeframe-choice.test.ts`).
@@ -31,4 +32,4 @@ Status: draft for review. Built 2026-12-02 (`src/chart/timeframe-choice.ts`, `sr
 - A4: showing a daily drawing on the bar that holds its time is what the reader expects on weekly and monthly. Status: Unverified, [assumptions.md#a4](../assumptions.md#a4)
 
 ## Open items
-- Intraday timeframes need times with a clock part; rule 3 holds for them, the text comparison in the edge cases doesn't. Decide with the first host that has intraday bars.
+- A clock host whose bars carry text times isn't refused: its legends print the text as it is. Refuse it at `create` if a host ever does this.

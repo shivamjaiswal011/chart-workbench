@@ -118,11 +118,14 @@ export interface ChartInput {
   indicators: Indicator[];
 }
 
+/** How bar times read: dates, bar numbers where dates are hidden, or clock times for intraday bars (ADR-0004). */
+export type TimeLabels = 'dates' | 'barNumbers' | 'clock';
+
 /** A host that gives one chart (docs/algorithms/host-contract.md). */
 export interface FixedHost {
   chart: ChartInput;
   anchorBy?: 'time' | 'position';
-  timeLabels?: 'dates' | 'barNumbers';
+  timeLabels?: TimeLabels;
   storageKey?: string;
 }
 
@@ -161,8 +164,10 @@ export interface CatalogueHost {
   startWith: string;
   /** The charts to open with, whatever is remembered; their timeframes and indicators are still the reader's. */
   opens?: OpeningArrangement;
+  /** `fill`: the workbench is as tall as its container, and the grid's rows share that height (ADR-0004). */
+  height?: 'fill';
   anchorBy?: 'time' | 'position';
-  timeLabels?: 'dates' | 'barNumbers';
+  timeLabels?: TimeLabels;
   storageKey?: string;
 }
 

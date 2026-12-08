@@ -10,6 +10,8 @@ import { element } from '../ui/controls';
 import { createGridMenu, type GridMenu } from '../ui/grid-menu';
 import { createLayoutsMenu, type LayoutsMenu } from '../ui/layouts-menu';
 import { alignFitted, spreadTimeframe, spreadView, UNLINKED } from './links';
+import { FilledHeight } from './filled-height';
+import { openingState } from './opening-state';
 import { extraHeights } from './row-heights';
 import {
   workspaceMemory,
@@ -20,7 +22,6 @@ import {
   differsFrom,
   findLayout,
   onGrid,
-  opened,
   withCell,
   withoutLayout,
   withSaved,
@@ -68,12 +69,13 @@ export class Workspace {
   private readonly cells: HTMLElement;
   private readonly gridMenu: GridMenu;
   private readonly layoutsMenu: LayoutsMenu;
+  private readonly filled: FilledHeight | null;
 
   constructor(private readonly setup: WorkspaceSetup) {
     const { root, host, storage } = setup;
     this.memory = workspaceMemory(storage, host.storageKey);
     this.hub = new DrawingHub(storage);
-    this.state = this.opening();
+    this.state = openingState(this.memory.read(), host);
     this.gridMenu = createGridMenu({ pickGrid: this.setGrid, setLinks: this.setLinks });
     this.layoutsMenu = createLayoutsMenu(this.layoutActions());
     const bar = child(root, 'cw-grid-bar');
@@ -82,28 +84,16 @@ export class Workspace {
     const body = child(root, 'cw-grid-body');
     this.railHosts = child(body, 'cw-rail-hosts');
     this.cells = child(body, 'cw-cells');
+    if (host.opens) root.dataset.opens = host.opens.grid;
+    const grid = () => this.state.arrangement.grid;
+    this.filled = host.height ? new FilledHeight({ root, grid, apply: this.levelRows }) : null;
     this.rebuild();
   }
 
   destroy = (): void => {
+    this.filled?.destroy();
     for (const slot of this.slots) slot.cell.destroy();
   };
-
-  /** What opens: the host's opening arrangement over what is remembered (rule 23), or the remembered one. */
-  private opening(): Remembered {
-    const remembered = this.memory.read();
-    const { opens } = this.setup.host;
-    if (!opens) return remembered ?? this.fresh();
-    const arrangement = opened(opens, remembered?.arrangement ?? null);
-    return { ...(remembered ?? this.fresh()), arrangement, current: null };
-  }
-
-  /** The workbench with nothing remembered: one chart on the host's opening security. */
-  private fresh(): Remembered {
-    const cell = { security: this.setup.host.startWith, timeframe: null, indicators: null };
-    const arrangement = { grid: 'one' as const, cells: [cell], active: 0 };
-    return { arrangement, layouts: [], current: null, links: null };
-  }
 
   /** The links in force: the reader's, else the host's opening ones, else none (rule 18). */
   private links(): Links {
@@ -202,7 +192,7 @@ export class Workspace {
     return {
       memory: this.cellMemory(index),
       onHover: (time: Time | null) => this.mirror(index, time),
-      onOwnHeight: (height: number | undefined) => this.levelRows(index, height),
+      onOwnHeight: (height: number | undefined) => this.ownHeight(index, height),
       links: this.linkListeners(index),
     };
   }
@@ -279,12 +269,18 @@ export class Workspace {
     });
   }
 
-  /** A cell's chart changed height: every chart is told how much to take so rows stay level (rule 10a). */
-  private levelRows(index: number, height: number | undefined): void {
+  private ownHeight(index: number, height: number | undefined): void {
     this.ownHeights[index] = height;
-    const extras = extraHeights(this.ownHeights, this.state.arrangement.grid);
-    this.slots.forEach((slot, at) => slot.cell.fill(extras[at] ?? 0));
+    this.levelRows();
+    this.filled?.settle();
   }
+
+  /** Every chart is told how much to take so rows stay level (rule 10a) and fill a given height (rule 10b). */
+  private levelRows = (): void => {
+    const extras = extraHeights(this.ownHeights, this.state.arrangement.grid);
+    const share = this.filled?.share() ?? 0;
+    this.slots.forEach((slot, at) => slot.cell.fill((extras[at] ?? 0) + share));
+  };
 
   /** Stores the workspace and brings the layouts menu in line with it. */
   private remember(): void {

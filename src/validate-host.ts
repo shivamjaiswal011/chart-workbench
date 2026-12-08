@@ -39,6 +39,13 @@ function assertOpens(opens: OpeningArrangement, listed: Set<string>): void {
     throw new ChartInputError('opens.links must give timeframe and zoom as true or false');
 }
 
+function assertHeight(host: CatalogueHost): void {
+  if (host.height === undefined || host.height === 'fill') return;
+  throw new ChartInputError(
+    `height "${String(host.height)}" is unknown: leave it out or give "fill"`,
+  );
+}
+
 /**
  * Throws a ChartInputError when the host is neither kind or both (host contract, rule 4), or a
  * catalogue whose list, `load` or `opens` can't be used. A fixed host's chart is checked where it is drawn.
@@ -54,6 +61,7 @@ export function assertHostKind(host: Host): void {
   if (hasChart) return;
   const catalogue = host as CatalogueHost;
   if (typeof catalogue.load !== 'function') throw new ChartInputError('load must be a function');
+  assertHeight(catalogue);
   assertSecurities(catalogue);
   if (catalogue.opens !== undefined)
     assertOpens(catalogue.opens, new Set(catalogue.securities.map((each) => each.id)));

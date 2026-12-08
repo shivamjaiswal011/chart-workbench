@@ -1,6 +1,6 @@
 # ADR-0004: A host with intraday bars, a height of its own, and two charts on a phone
 
-Status: proposed
+Status: accepted (owner, 2026-12-08: "I accept all the changes")
 Date: 2026-12-08
 
 ## Context
@@ -18,7 +18,7 @@ Also open since [the host contract](../algorithms/host-contract.md): bars update
 ## Options
 
 **Intraday times**
-1. **Times as epoch seconds (a number), with `timeLabels: 'clock'`** and the host's time zone offset in minutes. The axis shows clock times (and the date where a day turns); legends print "2 Dec 10:50". Numbers already compare as numbers, so rule 3 (an anchor's bar is the last at or before its time) holds as written, and a 5-minute drawing lands on its 15-minute bar.
+1. **Times as epoch seconds (a number), with `timeLabels: 'clock'`**, already moved by the host into the zone the reader should see (10:50 IST is sent as the epoch second of 10:50 UTC), which is how Lightweight Charts takes intraday bars; the workbench prints them as they are and holds no zone. The axis shows clock times (and the date where a day turns); legends print "2 Dec 10:50". Numbers already compare as numbers, so rule 3 (an anchor's bar is the last at or before its time) holds as written, and a 5-minute drawing lands on its 15-minute bar.
 2. **ISO text with a clock part** ("2026-12-02T10:50"). Compares as text like dates do; needs parsing for every axis label and a rule for zones in text.
 
 **Height**
@@ -31,7 +31,7 @@ ii. **Leave rule 12; the host creates two workbenches and links them itself.** T
 
 ## Decision
 
-Proposed: **1, a, i**, built in that order, each with its spec changed first ([timeframes](../algorithms/timeframes.md), [host contract](../algorithms/host-contract.md), [securities, grid and layouts](../algorithms/securities-grid-and-layouts.md)) and its tests. For the owner to accept.
+**1, a, i**, accepted 2026-12-08, built in that order, each with its spec changed first ([timeframes](../algorithms/timeframes.md), [host contract](../algorithms/host-contract.md), [securities, grid and layouts](../algorithms/securities-grid-and-layouts.md)) and its tests.
 
 Then, as their own increments before Artha's live screens move over: bars updated in place, and events back to the host.
 
@@ -44,13 +44,14 @@ Then, as their own increments before Artha's live screens move over: bars update
 ## Consequences
 
 - wyckoff-screener is untouched: dates as text, no `height`, wide containers.
-- The host contract gains `timeLabels: 'clock'` with `utcOffsetMinutes`, and `height: 'fill'`.
-- A filled workbench needs a container with a height; with none it draws nothing, so validation refuses `height: 'fill'` on a container of no height, naming the field.
+- The host contract gains `timeLabels: 'clock'` and `height: 'fill'`.
+- A filled workbench needs a container with a height. A container can get its height after `create` (a page still laying out), so none is refused: until it has one the charts are at their smallest (each row 120 px under its own height).
+- `height: 'fill'` is a catalogue host's; a fixed host's single chart keeps its own height until one asks.
 
 ## Assumptions
 
-- A10: Lightweight Charts' crosshair and visible-range links, which ADR-0003 built on daily bars, behave the same on numeric intraday times. Breaks if wrong: the linked hover or zoom drifts between the two charts. Status: Unverified. Settled by: the first render of two linked intraday charts.
-- A11: Dividing a filled height equally between two rows is what a reader wants when one chart has more panes than the other. Status: Unverified; Artha's first version has no panes under the price.
+- A10: linked hover and zoom behave the same on intraday times. Breaks if wrong: the two charts drift. Status: Held on the demo page, [assumptions.md#a10](../assumptions.md#a10)
+- A11: an equal share per row suits charts with different panes. Breaks if wrong: one cramped price pane. Status: Unverified, [assumptions.md#a11](../assumptions.md#a11)
 
 ## Revisit when
 

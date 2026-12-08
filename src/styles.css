@@ -67,6 +67,12 @@
   flex-direction: column;
 }
 
+/* A host that gives the height: the workbench takes its container's, and the rows share it (rule 10b). */
+.chart-workbench.cw-fills {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* The workbench's own ring sits outside it: an inset one is painted over by the bars and the top bar. */
 .chart-workbench:focus-visible {
   outline: var(--cw-focus-ring) solid var(--cw-action);
@@ -718,6 +724,41 @@
   .cw-grid-holder,
   .cw-cell:not(.cw-active) {
     display: none;
+  }
+
+  /* The grid's shared rail is hidden too; the active chart's "Draw" opens it over the charts. */
+  .cw-rail-hosts .cw-rail-slot {
+    display: none;
+  }
+
+  .cw-grid-body {
+    position: relative;
+  }
+
+  .chart-workbench:has(.cw-active .cw-tools-open) .cw-rail-hosts .cw-rail-slot {
+    display: block;
+    position: absolute;
+    top: var(--cw-space);
+    left: var(--cw-space);
+    z-index: var(--cw-layer-controls);
+  }
+
+  .chart-workbench:has(.cw-active .cw-tools-open) .cw-rail-hosts .cw-rail {
+    flex-flow: row wrap;
+    width: calc(var(--cw-control-height) * 4 + var(--cw-space) * 4);
+    height: auto;
+    border: var(--cw-line-thin) solid var(--cw-line-strong);
+    border-radius: var(--cw-radius);
+    background: var(--cw-canvas);
+  }
+
+  .chart-workbench:has(.cw-active .cw-tools-open) .cw-rail-hosts .cw-rail-apart {
+    margin-top: 0;
+  }
+
+  /* Two stacked charts a host opened fit a phone's width as one does (rule 12a). */
+  .chart-workbench[data-opens='stacked'] .cw-cells[data-grid='stacked'] .cw-cell {
+    display: block;
   }
 
   .cw-cells[data-grid] {

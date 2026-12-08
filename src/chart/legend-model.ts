@@ -1,5 +1,5 @@
 import type { Time } from '../drawing/model';
-import type { Bar, Indicator, Plot } from '../host-contract';
+import type { Bar, Indicator, Plot, TimeLabels } from '../host-contract';
 import { formatCompact, formatPrice, formatTimeLabel, formatValue } from '../format-values';
 
 /** One piece of a legend row: words, how strongly they read, and an optional dot before them. */
@@ -15,7 +15,7 @@ export type LegendRow = LegendPart[];
 export interface LegendReading {
   bar: Bar;
   cursorPrice: number | null;
-  timeLabels: 'dates' | 'barNumbers';
+  timeLabels: TimeLabels;
 }
 
 const part = (text: string, weight: LegendPart['weight'], dotColour?: string): LegendPart => ({
