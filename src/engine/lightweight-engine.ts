@@ -7,7 +7,7 @@ import { draw, engineTime, resize, type Drawn, type EngineSetup } from './lightw
 import { paneTops } from './pane-layout';
 import { createOverlay, createPricePane, type Overlay } from './price-pane';
 import { scalePriceOnWheel } from './price-wheel';
-import type { BarRange } from './view-edges';
+import { isFirstShown, type BarRange } from './view-edges';
 
 export type { EngineSetup } from './lightweight-draw';
 function hoverOf(drawn: Drawn, param: MouseEventParams): Hover | null {
@@ -22,8 +22,14 @@ function followWidth(
   setup: EngineSetup,
   currentChart: () => IChartApi | undefined,
 ): ResizeObserver {
+  let width = setup.container.clientWidth;
   const observer = new ResizeObserver(() => {
-    currentChart()?.applyOptions({ width: setup.container.clientWidth });
+    const shownWidth = width;
+    width = setup.container.clientWidth;
+    const chart = currentChart();
+    chart?.applyOptions({ width });
+    // A chart drawn while hidden was fitted to no width: its bars are crushed to one edge.
+    if (isFirstShown(shownWidth, width)) chart?.timeScale().fitContent();
   });
   observer.observe(setup.container);
   return observer;

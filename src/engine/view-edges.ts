@@ -68,3 +68,8 @@ export function rangeOnBars(times: Time[], timeframe: string, view: LinkedView):
     positionOf(times, sameTimeframe ? edge : { time: edge.time, barsPast: 0 }, leading);
   return { from: place(view.edges.from), to: place(view.edges.to) };
 }
+
+/** Whether a container with no width before has one now: a hidden chart being shown. */
+export function isFirstShown(widthBefore: number, widthNow: number): boolean {
+  return widthBefore === 0 && widthNow > 0;
+}

@@ -45,6 +45,7 @@ A point is `{ time, value }`, or `{ time }` alone for a gap. `colour` is a token
 ## Edge cases
 - No indicators: no Indicators button.
 - An indicator with plots for no timeframe: listed, greyed, with its reason on each.
+- A workbench created in a hidden container (no width, as a host's phone layout hides a pane it has already filled) fits each chart to its bars the first time the container gets a width; otherwise the bars stay crushed against one edge (artha-engine's review, 2026-12-09).
 
 ## Tests
 - Each rule-4 case throws with the field's name (`src/validate-chart-input.test.ts`, `src/hostile-input.test.ts`: the cases a break-it pass found crashing or drawing a blank chart, 2026-12-02).

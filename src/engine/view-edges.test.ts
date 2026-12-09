@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgesOfRange, rangeOnBars, type BarRange, type LinkedView } from './view-edges';
+import { edgesOfRange, isFirstShown, rangeOnBars, type BarRange, type LinkedView } from './view-edges';
 
 const mondayToFriday = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'];
 const fromWednesday = ['2026-11-04', '2026-11-05', '2026-11-06'];
@@ -57,5 +57,16 @@ describe('a view carried to another timeframe', () => {
   it('puts an edge before the first week on the first week', () => {
     const view = dailyView(['2026-10-19', ...mondayToFriday], { from: 0, to: 5 });
     expect(rangeOnBars(['2026-11-02'], 'W', view)).toEqual({ from: 0, to: 0 });
+  });
+});
+
+describe('isFirstShown', () => {
+  it('is a hidden container given a width', () => {
+    expect(isFirstShown(0, 390)).toBe(true);
+  });
+
+  it('is not a shown container resized or a hidden one staying hidden', () => {
+    expect(isFirstShown(390, 768)).toBe(false);
+    expect(isFirstShown(0, 0)).toBe(false);
   });
 });
