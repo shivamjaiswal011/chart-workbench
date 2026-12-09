@@ -1,4 +1,5 @@
 import {
+  AreaSeries,
   CandlestickSeries,
   createChart,
   createSeriesMarkers,
@@ -24,6 +25,9 @@ import {
   histogramOptions,
   LEGEND_MARGINS,
   lineOptions,
+  SPAN_MARGINS,
+  SPAN_VALUE,
+  spanOptions,
   STRIP_MARGINS,
   stripOptions,
 } from './series-options';
@@ -50,8 +54,9 @@ export interface Drawn {
 }
 
 // Value series first: a pane's dots need the line they sit on, and its scale takes the first series' format.
-const DRAW_ORDER = { line: 0, histogram: 0, strip: 0, guide: 1, dots: 2, arrows: 2 } as const;
+const DRAW_ORDER = { span: 0, line: 0, histogram: 0, strip: 0, guide: 1, dots: 2, arrows: 2 } as const;
 const STRIP_VALUE = 1;
+const BOTTOM_ORDER = 0; // painted first, under the candles
 
 export const engineTime = (time: Time) => time as EngineTime;
 /** A bar that closed at or above its open. */
@@ -136,13 +141,23 @@ function addValueSeries(drawn: Drawn, pane: number, plot: ValuePlot): void {
 }
 
 function addGuide(drawn: Drawn, pane: number, plot: Extract<Plot, { kind: 'guide' }>): void {
-  const guide = drawn.chart.addSeries(LineSeries, guideOptions(plot.colour), pane);
+  const guide = drawn.chart.addSeries(LineSeries, guideOptions(plot.colour, plot.label), pane);
   guide.setData(drawn.bars.map((bar) => ({ time: engineTime(bar.time), value: plot.value })));
+}
+
+/** The span filled to the pane's full height, on a scale of its own, painted under the candles. */
+function addSpan(drawn: Drawn, plot: Extract<Plot, { kind: 'span' }>): void {
+  const span = drawn.chart.addSeries(AreaSeries, spanOptions(plot.colour), PRICE_PANE);
+  span.priceScale().applyOptions(SPAN_MARGINS);
+  const held = drawn.bars.filter((bar) => bar.time >= plot.from && bar.time <= plot.to);
+  span.setData(held.map((bar) => ({ time: engineTime(bar.time), value: SPAN_VALUE })));
+  span.setSeriesOrder(BOTTOM_ORDER);
 }
 
 function addPlot(drawn: Drawn, pane: number, plot: Plot): void {
   if (plot.kind === 'dots' || plot.kind === 'arrows') addMarks(drawn, pane, plot);
   else if (plot.kind === 'guide') addGuide(drawn, pane, plot);
+  else if (plot.kind === 'span') addSpan(drawn, plot);
   else addValueSeries(drawn, pane, plot);
 }
 

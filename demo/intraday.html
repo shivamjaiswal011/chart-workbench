@@ -34,9 +34,20 @@
       }
       return made;
     }
+    // A trade held 10:15 to 13:00: its stop and target labelled, its time held shaded (ADR-0005).
+    const HELD = { from: OPEN + 60 * 60, to: OPEN + 225 * 60 };
+    const trade = (start, drift) => {
+      const plotsOn = (m) => [
+        { kind: 'span', from: HELD.from, to: HELD.to - ((HELD.to - OPEN) % (m * 60)), colour: 'action' },
+        { kind: 'guide', value: start - drift * 3, colour: 'down', label: 'Stop' },
+        { kind: 'guide', value: start + drift * 4, colour: 'up', label: 'Target' },
+      ];
+      const plots = Object.fromEntries([1, 5, 15].map((m) => [`${m}m`, plotsOn(m)]));
+      return { id: 'trade', name: 'Trade', family: 'Trade', placement: 'price', shownAtStart: true, plots };
+    };
     const input = (start, drift) => ({
       timeframes: [1, 5, 15].map((m) => ({ id: `${m}m`, label: `${m} minutes`, shortLabel: `${m}m`, bars: bars(m, start, drift) })),
-      indicators: [],
+      indicators: [trade(start, drift)],
     });
     const inputs = { option: input(200, 4), index: input(25600, 12) };
     ChartWorkbench.create(document.getElementById('chart'), {
@@ -46,7 +57,7 @@
       opens: { grid: 'stacked', securities: ['option', 'index'], links: { timeframe: true, zoom: true } },
       height: 'fill',
       timeLabels: 'clock',
-      storageKey: 'demo-intraday',
+      storageKey: 'demo-intraday-marks',
     });
   </script>
 </body>

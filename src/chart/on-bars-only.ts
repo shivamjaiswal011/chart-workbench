@@ -20,7 +20,7 @@ function kept<Item extends { time: Time }>(
  * would open a gap in every pane for such a time (host contract, rule 1).
  */
 export function onBarsOnly(plot: Plot, barTimes: Set<Time>): Plot {
-  if (plot.kind === 'guide') return plot;
+  if (plot.kind === 'guide' || plot.kind === 'span') return plot;
   if (plot.kind === 'dots' || plot.kind === 'arrows') {
     return { ...plot, marks: kept(plot.marks, barTimes, `${plot.kind}`) };
   }

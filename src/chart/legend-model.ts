@@ -68,7 +68,10 @@ function valueParts(plot: Plot, time: Time): LegendPart[] {
     return here.map((mark) => part(mark.text, 'label', mark.colour));
   }
   const isOnlyDrawn =
-    plot.kind === 'guide' || plot.kind === 'arrows' || (plot.kind === 'line' && plot.quiet);
+    plot.kind === 'guide' ||
+    plot.kind === 'span' ||
+    plot.kind === 'arrows' ||
+    (plot.kind === 'line' && plot.quiet);
   return isOnlyDrawn ? [] : readingParts(plot, time);
 }
 

@@ -38,7 +38,7 @@ export function engineTheme(root: HTMLElement, colourOf: ColourOf): EngineTheme 
 }
 
 function withResolvedColours(plot: Plot, colourOf: ColourOf): Plot {
-  if (plot.kind === 'line' || plot.kind === 'guide')
+  if (plot.kind === 'line' || plot.kind === 'guide' || plot.kind === 'span')
     return { ...plot, colour: colourOf(plot.colour) };
   if (plot.kind === 'dots') {
     const marks = plot.marks.map((mark) =>
@@ -51,6 +51,11 @@ function withResolvedColours(plot: Plot, colourOf: ColourOf): Plot {
     point.colour ? { ...point, colour: colourOf(point.colour) } : point,
   );
   return { ...plot, points };
+}
+
+/** A span is shaded at the band opacity, so the candles show through it. */
+function faded(plot: Plot, bandOpacity: number): Plot {
+  return plot.kind === 'span' ? { ...plot, colour: withOpacity(plot.colour, bandOpacity) } : plot;
 }
 
 const isShown = (entry: IndicatorEntry) => entry.state === 'shown';
@@ -72,7 +77,9 @@ export function chartContent(
   root: HTMLElement,
   colourOf: ColourOf,
 ): ChartContent {
-  const resolved = (plots: Plot[]) => plots.map((plot) => withResolvedColours(plot, colourOf));
+  const bandOpacity = numberToken(root, 'band-opacity');
+  const resolve = (plot: Plot) => faded(withResolvedColours(plot, colourOf), bandOpacity);
+  const resolved = (plots: Plot[]) => plots.map(resolve);
   const shown = state.entries.filter(isShown);
   const height = numberToken(root, 'pane-height');
   return {

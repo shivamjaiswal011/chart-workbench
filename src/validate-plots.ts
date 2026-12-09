@@ -26,14 +26,28 @@ function assertMarksAreWhole(
   });
 }
 
+function assertGuide(plot: Extract<Plot, { kind: 'guide' }>, where: string): void {
+  if (!Number.isFinite(plot.value)) throw new ChartInputError(`${where}.value must be a number`);
+  if (plot.label !== undefined && typeof plot.label !== 'string')
+    throw new ChartInputError(`${where}.label must be text`);
+}
+
+const isTime = (value: unknown) => typeof value === 'string' || Number.isFinite(value);
+
+function assertSpan(plot: Extract<Plot, { kind: 'span' }>, where: string): void {
+  if (!isTime(plot.from)) throw new ChartInputError(`${where}.from must be a bar's time`);
+  if (!isTime(plot.to)) throw new ChartInputError(`${where}.to must be a bar's time`);
+  if (plot.to < plot.from) throw new ChartInputError(`${where}.to must not be before its from`);
+}
+
 function assertPlot(plot: Plot, where: string): void {
   if (VALUE_KINDS.includes(plot?.kind))
     return assertInTimeOrder((plot as { points: { time: Time }[] }).points, `${where}.points`);
   if (MARK_KINDS.includes(plot?.kind))
     return assertMarksAreWhole(plot as Extract<Plot, { kind: 'dots' }>, where);
-  if (plot?.kind !== 'guide')
-    throw new ChartInputError(`${where}.kind "${plot?.kind}" is not a plot kind`);
-  if (!Number.isFinite(plot.value)) throw new ChartInputError(`${where}.value must be a number`);
+  if (plot?.kind === 'guide') return assertGuide(plot, where);
+  if (plot?.kind === 'span') return assertSpan(plot, where);
+  throw new ChartInputError(`${where}.kind "${(plot as Plot | undefined)?.kind}" is not a plot kind`);
 }
 
 /** A pane needs a series of its own for its scale, and for its dots to sit on. */

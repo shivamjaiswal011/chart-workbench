@@ -86,14 +86,30 @@ export interface ArrowsPlot {
   marks: Mark[];
 }
 
-/** A thin level across the pane, not read out. */
+/** A thin level across the pane, not read out; a label names it on the price scale. */
 export interface GuidePlot {
   kind: 'guide';
   value: number;
   colour: string;
+  label?: string;
 }
 
-export type Plot = LinePlot | HistogramPlot | StripPlot | DotsPlot | ArrowsPlot | GuidePlot;
+/** The bars from `from` to `to`, both included, shaded behind the candles (price pane only). */
+export interface SpanPlot {
+  kind: 'span';
+  from: Time;
+  to: Time;
+  colour: string;
+}
+
+export type Plot =
+  | LinePlot
+  | HistogramPlot
+  | StripPlot
+  | DotsPlot
+  | ArrowsPlot
+  | GuidePlot
+  | SpanPlot;
 
 /** A named thing the host supplies that can be shown on the chart. */
 export interface Indicator {

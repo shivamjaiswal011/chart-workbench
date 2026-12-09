@@ -44,3 +44,31 @@ describe('a chart input', () => {
     );
   });
 });
+
+describe('a trade mark on the price', () => {
+  const marking = (plot: object): ChartInput =>
+    inputWith({
+      indicators: [
+        { id: 'trade', name: 'Trade', family: 'Trade', placement: 'price', plots: { D: [plot] } },
+      ] as ChartInput['indicators'],
+    });
+
+  it('stands as a labelled guide and a span over the bars', () => {
+    const guide = { kind: 'guide', value: 1.2, colour: 'down', label: 'Stop 1.20' };
+    const span = { kind: 'span', from: '2026-11-02', to: '2026-11-03', colour: 'action' };
+    expect(() => assertChartInput(marking(guide))).not.toThrow();
+    expect(() => assertChartInput(marking(span))).not.toThrow();
+  });
+
+  it('is refused for a guide label that is not text', () => {
+    const guide = { kind: 'guide', value: 1.2, colour: 'down', label: 12 };
+    expect(() => assertChartInput(marking(guide))).toThrow('.label must be text');
+  });
+
+  it('is refused for a span that ends before it starts or has no time', () => {
+    const backwards = { kind: 'span', from: '2026-11-03', to: '2026-11-02', colour: 'action' };
+    const timeless = { kind: 'span', to: '2026-11-02', colour: 'action' };
+    expect(() => assertChartInput(marking(backwards))).toThrow('.to must not be before its from');
+    expect(() => assertChartInput(marking(timeless))).toThrow(".from must be a bar's time");
+  });
+});

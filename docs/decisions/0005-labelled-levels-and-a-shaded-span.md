@@ -1,6 +1,6 @@
 # ADR-0005: Labelled levels and a shaded span
 
-Status: proposed
+Status: accepted (owner, 2026-12-09: "I accept all the changes")
 Date: 2026-12-09
 
 ## Context
@@ -18,12 +18,12 @@ artha-engine's trade review (its ADR-0053, proposed with this one) marks a trade
 2. **Text drawn at the level's right end on the chart.** Covers candles at the right edge, where the day's end is.
 
 **A shaded span**
-a. **A new plot kind `span`: `{ from, to, colour }`, a full-height shade over the bars from `from` to `to`, behind the candles**, on the price pane only. Drawn as a histogram on a scale of its own that shows nothing, so the price scale doesn't move.
+a. **A new plot kind `span`: `{ from, to, colour }`, a full-height shade over the bars from `from` to `to`, behind the candles**, on the price pane only. Drawn as an area with no line on a scale of its own that shows nothing, so the price scale doesn't move.
 b. **Let `strip` sit on the price pane.** A strip means "a colour per session with a key"; a span is one stretch with no key. One kind meaning two things.
 
 ## Decision
 
-Option 1 and option a. `colour` names a token as every plot's does; the host maps a soft one (`--cw-span`, new) for the shade. A span outside the bars is clipped to them; `from` after `to` is a bad input (rule 4).
+Option 1 and option a. `colour` names a token as every plot's does, and the span is painted at the existing `--cw-band-opacity` (the drawings' bands use it), so no new token is needed. A span outside the bars is clipped to them; a span on an indicator's pane is drawn on the price pane; `from` after `to` is a bad input (rule 4).
 
 ## Why
 
@@ -31,11 +31,10 @@ The label on the scale is read where prices are read and never covers a candle. 
 
 ## Consequences
 - `host-contract.ts` gains `label?` on `GuidePlot` and `SpanPlot`; `validate-plots.ts` checks them; `host-contract.md` lists both.
-- One token, `--cw-span`, in `src/styles` with a default; hosts may override it.
 - The legend lists neither: they belong to their indicator's row.
 
 ## Assumptions
-- A histogram on its own invisible scale shades behind the candles in every pane height without moving the price scale. Status: Unverified, settled by the demo page at 390 and 1440.
+- A series on its own invisible scale shades behind the candles at any pane height without moving the price scale. Status: Held (2026-12-09, `demo/intraday.html` at 1430 wide, dark): drawn as an area with a fixed 0-to-1 range and painted first; a histogram was tried first and striped at 1 minute (gaps between its bars).
 
 ## Revisit when
 A host needs a label on the chart's face, or a span on an indicator's pane.

@@ -115,6 +115,34 @@ export function lineOptions(plot: LinePlot) {
   } as const;
 }
 
-export function guideOptions(colour: string) {
-  return { ...QUIET, color: colour, lineWidth: THIN, crosshairMarkerVisible: false } as const;
+/** A guide's label shows on the price scale, in its colour, beside its value. */
+export function guideOptions(colour: string, label?: string) {
+  const labelled = label === undefined ? {} : { lastValueVisible: true, title: label };
+  return {
+    ...QUIET,
+    color: colour,
+    lineWidth: THIN,
+    crosshairMarkerVisible: false,
+    ...labelled,
+  } as const;
 }
+
+/** A span's own scale, which prints nothing: its area fills the pane's height whatever the prices. */
+export const SPAN_SCALE = 'span';
+/** A span's value at every bar, the top of its fixed 0-to-1 range, so the area reaches the top. */
+export const SPAN_VALUE = 1;
+const SPAN_RANGE = { priceRange: { minValue: 0, maxValue: SPAN_VALUE } };
+/** An area with no line, filled evenly: a histogram's gaps between bars would stripe it. */
+export function spanOptions(colour: string) {
+  return {
+    ...QUIET,
+    lineVisible: false,
+    topColor: colour,
+    bottomColor: colour,
+    crosshairMarkerVisible: false,
+    autoscaleInfoProvider: () => SPAN_RANGE,
+    priceScaleId: SPAN_SCALE,
+    priceFormat: { type: 'custom', formatter: () => '', minMove: MIN_MOVE } as const,
+  };
+}
+export const SPAN_MARGINS = { scaleMargins: { top: 0, bottom: 0 }, visible: false } as const;
