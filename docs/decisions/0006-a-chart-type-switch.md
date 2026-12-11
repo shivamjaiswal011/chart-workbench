@@ -1,5 +1,5 @@
 # ADR-0006: A chart-type switch: candles or volume-width boxes
-Status: proposed
+Status: accepted 2026-12-11 (owner: "I agree with all the designs"); the width rule (widest on screen, or its own average) is question 4 of wyckoff-screener's mock-up docs/ui/app-history-ownership-volume.html
 Date: 2026-12-11
 
 ## Context
