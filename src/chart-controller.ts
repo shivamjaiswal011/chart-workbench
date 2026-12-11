@@ -1,4 +1,4 @@
-import { toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
+import { offeredSoFar, toggled, withHiddenFlipped, type IndicatorSet } from './chart/indicator-set';
 import type { ViewMemory } from './chart/view-memory';
 import { createStage, type ControlHosts, type Stage } from './chart-stage';
 import type { DrawingStore } from './drawing/drawing-store';
@@ -142,6 +142,10 @@ export class ChartController {
     this.stage.show({ timeframe, set }, view);
     this.timeframes.showChosen(timeframe.id);
     this.menu.show({ set, timeframe });
-    this.setup.memory.write({ timeframe: timeframe.id, indicators: set });
+    const offered = offeredSoFar(
+      this.setup.memory.read().offered,
+      this.setup.host.chart.indicators,
+    );
+    this.setup.memory.write({ timeframe: timeframe.id, indicators: set, offered });
   }
 }

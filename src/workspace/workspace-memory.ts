@@ -35,7 +35,13 @@ const isFields = (value: unknown): value is Fields => typeof value === 'object' 
 function isCell(value: unknown): value is CellView {
   if (!isFields(value) || typeof value.security !== 'string') return false;
   const timeframeIsRight = value.timeframe === null || typeof value.timeframe === 'string';
-  return timeframeIsRight && (value.indicators === null || Array.isArray(value.indicators));
+  const offeredIsRight =
+    value.offered === undefined || value.offered === null || Array.isArray(value.offered);
+  return (
+    offeredIsRight &&
+    timeframeIsRight &&
+    (value.indicators === null || Array.isArray(value.indicators))
+  );
 }
 
 /** A grid with exactly the cells it needs. */

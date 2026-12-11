@@ -13,6 +13,8 @@ export interface CellView {
   timeframe: string | null;
   /** The reader's indicators; null opens with the host's `shownAtStart`. */
   indicators: IndicatorSet | null;
+  /** The indicator ids offered when the set was saved; absent in a cell saved before they were kept. */
+  offered?: string[] | null;
 }
 
 /** The charts on screen: the grid, each cell's view, and which cell the controls act on. */
@@ -51,7 +53,13 @@ export function onGrid(arrangement: Arrangement, grid: Grid): Arrangement {
 export function opened(opens: OpeningArrangement, remembered: Arrangement | null): Arrangement {
   const cells = opens.securities.map((security, index) => {
     const kept = remembered?.cells[index];
-    return { security, timeframe: kept?.timeframe ?? null, indicators: kept?.indicators ?? null };
+    const offered = kept?.offered ?? null;
+    return {
+      security,
+      timeframe: kept?.timeframe ?? null,
+      indicators: kept?.indicators ?? null,
+      offered,
+    };
   });
   return { grid: opens.grid, cells, active: 0 };
 }

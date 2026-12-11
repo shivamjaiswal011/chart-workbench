@@ -84,8 +84,8 @@ export function valueScale(format: ValueFormat = 'number') {
 
 const QUIET = { priceLineVisible: false, lastValueVisible: false } as const;
 
-export function histogramOptions(format?: ValueFormat) {
-  return { ...QUIET, ...valueScale(format) };
+export function histogramOptions(format?: ValueFormat, base = 0) {
+  return { ...QUIET, ...valueScale(format), base };
 }
 
 /** A strip's bars mean a colour, not a height: its scale prints nothing. */

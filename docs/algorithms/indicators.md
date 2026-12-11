@@ -8,7 +8,7 @@ Status: draft for review. Built 2026-12-02 (`src/chart/indicator-set.ts`, `src/c
 - The chosen timeframe.
 
 ## Rules
-1. **The set a chart opens with** is the remembered one, without any id the host no longer sends; with nothing remembered, the host's `shownAtStart` indicators in the host's order (host contract, rule 2).
+1. **The set a chart opens with** is the remembered one, without any id the host no longer sends, plus every `shownAtStart` indicator the host had not offered when the set was saved, at the end; with nothing remembered, the host's `shownAtStart` indicators in the host's order (host contract, rule 2). A host's new indicator meant to be seen at once (wyckoff-screener's Results, 2026-12-11) is otherwise invisible to every reader with a saved set. A set saved before the offered ids were kept counts only its own ids as offered, so a `shownAtStart` indicator its reader had removed comes back once.
 2. **The Indicators button** sits after the timeframes in the top bar; a host with no indicators has no button. It opens a list under itself: a search field, then the host's families as headings in the host's order, each indicator a row with a tick.
 3. **Ticking a row** adds the indicator at the end of the set; unticking removes it. The list stays open, so several can be changed in one visit, and the tick keeps the keyboard's focus: only the ticks are updated, the rows aren't rebuilt.
 4. **Search** keeps the rows whose name or family contains the text, whatever the case; a family with no row left loses its heading; nothing left reads "No indicator named '<text>'."
@@ -17,7 +17,7 @@ Status: draft for review. Built 2026-12-02 (`src/chart/indicator-set.ts`, `src/c
 7. **Legend rows.** The price pane lists, under the bar's line, every indicator of the set that has no pane of its own right now: those placed on the price, then those with a pane that are hidden or have no plots on this timeframe. Each drawn pane carries its own indicator's row. A hidden indicator's row is greyed; one without plots is greyed with its reason.
 8. **A row's buttons**: hide or show (not offered for an indicator without plots here, where there is nothing to hide), and remove. They are always visible, so a touch reaches them and nothing depends on hover.
 9. **A change to the set keeps the view**: the bars on screen stay where they are; only a change of timeframe refits it.
-10. **Memory.** The set is kept with the timeframe under `chart-workbench:view:<host key>`, version 1; a stored set that isn't a list of `{ id, hidden }` is read as nothing remembered.
+10. **Memory.** The set is kept with the timeframe under `chart-workbench:view:<host key>`, version 1, with `offered`: every indicator id offered so far under that key (a catalogue's securities offer different ones, so it only grows); a stored set that isn't a list of `{ id, hidden }` is read as nothing remembered, and an `offered` that isn't a list of text as none kept. A workspace keeps the same two in each cell.
 
 ## Edge cases
 - Removing the last indicator leaves price and volume; the menu is how they come back.

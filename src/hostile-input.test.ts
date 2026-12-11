@@ -11,6 +11,25 @@ const inputOf = (change: object) =>
   ({ timeframes: [daily([bar('2026-11-02')])], indicators: [], ...change }) as ChartInput;
 
 describe('a hostile chart input is refused by name, never by a crash', () => {
+  it('names a histogram whose base is not a number', () => {
+    const points = [{ time: '2026-11-02', value: 1 }];
+    const plots = { D: [{ kind: 'histogram', name: '', points, base: 'one' }] };
+    const indicator = { id: 'x', name: 'X', family: 'F', placement: 'pane', plots };
+    expect(() => assertChartInput(inputOf({ indicators: [indicator] }))).toThrow('base');
+  });
+
+  it("names a dot whose label isn't text", () => {
+    const marks = [{ time: '2026-11-02', side: 'below', text: 'Results', label: 7 }];
+    const indicator = {
+      id: 'x',
+      name: 'X',
+      family: 'F',
+      placement: 'price',
+      plots: { D: [{ kind: 'dots', marks }] },
+    };
+    expect(() => assertChartInput(inputOf({ indicators: [indicator] }))).toThrow('label');
+  });
+
   it('names a bar that is null', () => {
     const input = inputOf({ timeframes: [daily([bar('2026-11-02'), null])] });
     expect(() => assertChartInput(input)).toThrow(ChartInputError);

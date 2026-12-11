@@ -98,7 +98,7 @@ function drawFixed(root: HTMLElement, host: FixedHost): Drawn {
     showMessage(root, noBarsMessage(input.timeframes));
     return NOTHING_DRAWN;
   }
-  const set = startingSet(input.indicators, remembered.indicators);
+  const set = startingSet(input.indicators, remembered);
   const store = pageDrawingStore(storage, host.storageKey);
   return new ChartController({ root, host, memory, store, opensOn, set });
 }

@@ -17,6 +17,7 @@ const cell = (security: string, timeframe: string | null = 'D'): CellView => ({
   security,
   timeframe,
   indicators: null,
+  offered: null,
 });
 const one: Arrangement = { grid: 'one', cells: [cell('RELIANCE')], active: 0 };
 const securitiesOf = (arrangement: Arrangement) => arrangement.cells.map((each) => each.security);

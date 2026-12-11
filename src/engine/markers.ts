@@ -5,7 +5,7 @@ const SIDE_POSITION = { above: 'aboveBar', below: 'belowBar', on: 'inBar' } as c
 
 function dotMarker(mark: Mark, fallbackColour: string): SeriesMarker<EngineTime> {
   const base = { time: mark.time as EngineTime, position: SIDE_POSITION[mark.side] };
-  return { ...base, shape: 'circle', color: mark.colour ?? fallbackColour, text: '' };
+  return { ...base, shape: 'circle', color: mark.colour ?? fallbackColour, text: mark.label ?? '' };
 }
 
 function arrowMarker(mark: Mark, colour: string): SeriesMarker<EngineTime> {

@@ -55,6 +55,8 @@ export interface HistogramPlot {
   name: string;
   points: PlotPoint[];
   format?: ValueFormat;
+  /** The level its bars rise above or fall below: a ratio's 1. Zero when left out. */
+  base?: number;
 }
 
 /** A full-height bar per session in its colour, with a key from colour to words. */
@@ -72,6 +74,8 @@ export interface Mark {
   text: string;
   /** A dot's colour; arrows take the theme's. */
   colour?: string;
+  /** A dot's short tag, drawn beside it on the chart ("R"); a dot has none when left out. */
+  label?: string;
 }
 
 /** Dots whose text shows in the legend under the cursor. */
@@ -103,13 +107,7 @@ export interface SpanPlot {
 }
 
 export type Plot =
-  | LinePlot
-  | HistogramPlot
-  | StripPlot
-  | DotsPlot
-  | ArrowsPlot
-  | GuidePlot
-  | SpanPlot;
+  LinePlot | HistogramPlot | StripPlot | DotsPlot | ArrowsPlot | GuidePlot | SpanPlot;
 
 /** A named thing the host supplies that can be shown on the chart. */
 export interface Indicator {

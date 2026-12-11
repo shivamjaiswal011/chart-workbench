@@ -26,9 +26,9 @@ A **plot** is one of:
 | Kind | Fields | Drawn as |
 |---|---|---|
 | `line` | `name`, `colour`, `points`, `stepped`, `dashed`, `quiet`, `format` | A line; `stepped` holds each value flat until the next; `quiet` draws it without reading it out in the legend (a reference band) |
-| `histogram` | `name`, `points` (each with its own `colour`) | Bars from zero |
+| `histogram` | `name`, `points` (each with its own `colour`), optional `base` | Bars from zero, or from `base` when given (a ratio's 1: bars rise above it and fall below it) |
 | `strip` | `points` (each with a `colour`), `key` | A full-height bar per session in its colour, with a key from colour to words (an OI quadrant) |
-| `dots` | `marks`: `[{ time, side, colour, text }]` | A dot above, below or on a bar, whose text shows in the legend under the cursor |
+| `dots` | `marks`: `[{ time, side, colour, text, label }]` | A dot above, below or on a bar, whose text shows in the legend under the cursor; an optional short `label` ("R") is drawn beside the dot on the chart |
 | `arrows` | `marks`: `[{ time, side, text }]` | An arrow with its text on the chart (a drill's cutoff) |
 | `guide` | `value`, `colour`, optional `label` | A thin level across the pane, not read out; a `label` names it on the price scale beside its value, in its colour ([ADR-0005](../decisions/0005-labelled-levels-and-a-shaded-span.md)) |
 | `span` | `from`, `to` (bar times, both included), `colour` | The bars from `from` to `to` shaded behind the candles at `--cw-band-opacity`, on a scale of its own that shows nothing; price pane only; not read out (ADR-0005) |

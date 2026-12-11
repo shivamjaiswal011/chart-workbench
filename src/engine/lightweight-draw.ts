@@ -54,7 +54,15 @@ export interface Drawn {
 }
 
 // Value series first: a pane's dots need the line they sit on, and its scale takes the first series' format.
-const DRAW_ORDER = { span: 0, line: 0, histogram: 0, strip: 0, guide: 1, dots: 2, arrows: 2 } as const;
+const DRAW_ORDER = {
+  span: 0,
+  line: 0,
+  histogram: 0,
+  strip: 0,
+  guide: 1,
+  dots: 2,
+  arrows: 2,
+} as const;
 const STRIP_VALUE = 1;
 const BOTTOM_ORDER = 0; // painted first, under the candles
 
@@ -123,7 +131,7 @@ type ValuePlot = Extract<Plot, { kind: 'line' | 'histogram' | 'strip' }>;
 function createValueSeries(drawn: Drawn, pane: number, plot: ValuePlot): Series {
   if (plot.kind === 'line') return drawn.chart.addSeries(LineSeries, lineOptions(plot), pane);
   if (plot.kind === 'histogram')
-    return drawn.chart.addSeries(HistogramSeries, histogramOptions(plot.format), pane);
+    return drawn.chart.addSeries(HistogramSeries, histogramOptions(plot.format, plot.base), pane);
   return drawn.chart.addSeries(HistogramSeries, stripOptions(), pane);
 }
 

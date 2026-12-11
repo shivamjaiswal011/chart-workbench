@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Indicator, Timeframe } from '../host-contract';
-import { entriesFor, menuGroups, startingSet, toggled, withHiddenFlipped } from './indicator-set';
+import {
+  entriesFor,
+  menuGroups,
+  offeredSoFar,
+  startingSet,
+  toggled,
+  withHiddenFlipped,
+} from './indicator-set';
 import { viewMemory } from './view-memory';
 
 const bar = (time: string) => ({ time, open: 1, high: 2, low: 1, close: 2, volume: 1 });
@@ -36,15 +43,50 @@ describe('the set a chart opens with', () => {
   });
 
   it('is the remembered one, without an id the host no longer sends', () => {
-    const remembered = [
+    const indicators = [
       { id: 'ownership', hidden: true },
       { id: 'gone', hidden: false },
     ];
-    expect(startingSet(HOST, remembered)).toEqual([{ id: 'ownership', hidden: true }]);
+    const offered = HOST.map((indicator) => indicator.id);
+    expect(startingSet(HOST, { indicators, offered })).toEqual([{ id: 'ownership', hidden: true }]);
   });
 
   it('stays empty when the reader had removed everything', () => {
-    expect(startingSet(HOST, [])).toEqual([]);
+    const offered = HOST.map((indicator) => indicator.id);
+    expect(startingSet(HOST, { indicators: [], offered })).toEqual([]);
+  });
+
+  it('adds a shown-at-start indicator first offered since the set was saved', () => {
+    const saved = {
+      indicators: [{ id: 'ownership', hidden: false }],
+      offered: ['ownership', 'delivery'],
+    };
+    expect(startingSet(HOST, saved).map((choice) => choice.id)).toEqual(['ownership', 'average']);
+  });
+
+  it('keeps away a shown-at-start indicator the reader removed after it was offered', () => {
+    const saved = { indicators: [], offered: ['average', 'delivery', 'ownership'] };
+    expect(startingSet(HOST, saved)).toEqual([]);
+  });
+
+  it('brings back once the shown-at-start indicators of a set saved before offers were kept', () => {
+    const saved = { indicators: [{ id: 'ownership', hidden: false }], offered: null };
+    expect(startingSet(HOST, saved).map((choice) => choice.id)).toEqual([
+      'ownership',
+      'average',
+      'delivery',
+    ]);
+  });
+});
+
+describe('the ids offered so far', () => {
+  it("keep another security's ids beside this one's", () => {
+    expect(offeredSoFar(['group-only'], HOST)).toEqual([
+      'group-only',
+      'average',
+      'delivery',
+      'ownership',
+    ]);
   });
 });
 
@@ -150,11 +192,16 @@ describe("a chart's remembered view", () => {
     const storage = memoryStorage();
     const view = { timeframe: 'W', indicators: [{ id: 'ownership', hidden: true }] };
     viewMemory(storage, 'nifty50').write(view);
-    expect(viewMemory(storage, 'nifty50').read()).toEqual({ security: null, ...view });
+    expect(viewMemory(storage, 'nifty50').read()).toEqual({
+      security: null,
+      offered: null,
+      ...view,
+    });
     expect(viewMemory(storage, 'reliance').read()).toEqual({
       security: null,
       timeframe: null,
       indicators: null,
+      offered: null,
     });
   });
 
@@ -164,6 +211,7 @@ describe("a chart's remembered view", () => {
       security: null,
       timeframe: 'M',
       indicators: null,
+      offered: null,
     });
   });
 
@@ -171,14 +219,19 @@ describe("a chart's remembered view", () => {
     const memory = viewMemory(memoryStorage(), 'nifty50');
     memory.write({ timeframe: 'W', indicators: [] });
     memory.write({ security: 'TCS' });
-    expect(memory.read()).toEqual({ security: 'TCS', timeframe: 'W', indicators: [] });
+    expect(memory.read()).toEqual({
+      security: 'TCS',
+      timeframe: 'W',
+      indicators: [],
+      offered: null,
+    });
   });
 
   it('reads a malformed set, a wrong version or broken text as nothing remembered', () => {
     const cases = ['{not json', 'null', JSON.stringify({ version: 2, timeframe: 'W' })];
     for (const stored of cases) {
       const read = viewMemory(memoryStorage(new Map([[KEY, stored]])), 'nifty50').read();
-      expect(read).toEqual({ security: null, timeframe: null, indicators: null });
+      expect(read).toEqual({ security: null, timeframe: null, indicators: null, offered: null });
     }
     const oddSet = JSON.stringify({ version: 1, timeframe: 'W', indicators: [{ id: 7 }] });
     expect(

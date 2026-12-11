@@ -10,9 +10,19 @@ export interface RememberedView {
   security: string | null;
   timeframe: string | null;
   indicators: IndicatorSet | null;
+  /** The indicator ids offered when the set was saved, so a later one can open as its host asks. */
+  offered: string[] | null;
 }
 
-const NOTHING: RememberedView = { security: null, timeframe: null, indicators: null };
+const NOTHING: RememberedView = {
+  security: null,
+  timeframe: null,
+  indicators: null,
+  offered: null,
+};
+
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((each) => typeof each === 'string');
 
 /** Where a chart's view is kept between visits. */
 export interface ViewMemory {
@@ -41,6 +51,7 @@ function storedView(stored: string | null): RememberedView {
       security: textOrNull(parsed.security),
       timeframe: textOrNull(parsed.timeframe),
       indicators,
+      offered: isTextList(parsed.offered) ? parsed.offered : null,
     };
   } catch {
     // Unreadable is the same as nothing remembered: the chart opens as the host set it.

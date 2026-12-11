@@ -23,6 +23,8 @@ function assertMarksAreWhole(
   plot.marks.forEach((mark, index) => {
     if (typeof mark?.text !== 'string')
       throw new ChartInputError(`${where}.marks[${index}].text must be text`);
+    if (mark.label !== undefined && typeof mark.label !== 'string')
+      throw new ChartInputError(`${where}.marks[${index}].label must be text`);
   });
 }
 
@@ -40,14 +42,25 @@ function assertSpan(plot: Extract<Plot, { kind: 'span' }>, where: string): void 
   if (plot.to < plot.from) throw new ChartInputError(`${where}.to must not be before its from`);
 }
 
+function assertHistogramBase(plot: Extract<Plot, { kind: 'histogram' }>, where: string): void {
+  if (plot.base !== undefined && !Number.isFinite(plot.base))
+    throw new ChartInputError(`${where}.base must be a number`);
+}
+
+function assertValuePlot(plot: Plot, where: string): void {
+  if (plot.kind === 'histogram') assertHistogramBase(plot, where);
+  assertInTimeOrder((plot as { points: { time: Time }[] }).points, `${where}.points`);
+}
+
 function assertPlot(plot: Plot, where: string): void {
-  if (VALUE_KINDS.includes(plot?.kind))
-    return assertInTimeOrder((plot as { points: { time: Time }[] }).points, `${where}.points`);
+  if (VALUE_KINDS.includes(plot?.kind)) return assertValuePlot(plot, where);
   if (MARK_KINDS.includes(plot?.kind))
     return assertMarksAreWhole(plot as Extract<Plot, { kind: 'dots' }>, where);
   if (plot?.kind === 'guide') return assertGuide(plot, where);
   if (plot?.kind === 'span') return assertSpan(plot, where);
-  throw new ChartInputError(`${where}.kind "${(plot as Plot | undefined)?.kind}" is not a plot kind`);
+  throw new ChartInputError(
+    `${where}.kind "${(plot as Plot | undefined)?.kind}" is not a plot kind`,
+  );
 }
 
 /** A pane needs a series of its own for its scale, and for its dots to sit on. */

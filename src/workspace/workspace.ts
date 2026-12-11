@@ -231,8 +231,8 @@ export class Workspace {
 
   /** A cell's own remembered view, kept as its place in the arrangement (rule 10). */
   private cellMemory(index: number): ViewMemory {
-    const nothing = { security: null, timeframe: null, indicators: null };
-    const read = () => this.state.arrangement.cells[index] ?? nothing;
+    const nothing = { security: null, timeframe: null, indicators: null, offered: null };
+    const read = () => ({ ...nothing, ...this.state.arrangement.cells[index] });
     const write: ViewMemory['write'] = ({ security, ...rest }) => {
       // A cell always shows some security, so a change never clears it.
       const change: Partial<CellView> = security ? { ...rest, security } : rest;

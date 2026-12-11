@@ -1,4 +1,4 @@
-import { startingSet } from './chart/indicator-set';
+import { startingSet, withNewcomers } from './chart/indicator-set';
 import { chosenTimeframe } from './chart/timeframe-choice';
 import type { ViewMemory } from './chart/view-memory';
 import { ChartController, type LinkListeners } from './chart-controller';
@@ -145,7 +145,10 @@ export class SecurityCell {
   private chartSetup(security: Security, input: ChartInput) {
     const { host, memory, hub, hosts, onHover, onOwnHeight, links } = this.setup;
     // A catalogue's indicators differ by security, so the reader's set is kept whole (rule 2).
-    const set = memory.read().indicators ?? startingSet(input.indicators, null);
+    const remembered = memory.read();
+    const set = remembered.indicators
+      ? withNewcomers(remembered.indicators, input.indicators, remembered.offered)
+      : startingSet(input.indicators, null);
     const store = hub.storeFor(host.storageKey && `${host.storageKey}:${security.id}`);
     const fixed = { chart: input, anchorBy: host.anchorBy, timeLabels: host.timeLabels };
     const told = { onHover, onOwnHeight, links };

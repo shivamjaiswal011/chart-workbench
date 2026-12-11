@@ -10,16 +10,42 @@ export interface IndicatorChoice {
 /** The indicators on a chart, in the order they were added (docs/algorithms/indicators.md). */
 export type IndicatorSet = IndicatorChoice[];
 
-/** The set a chart opens with: the remembered one without vanished ids, else the host's `shownAtStart`. */
-export function startingSet(
-  indicators: Indicator[],
-  remembered: IndicatorSet | null,
-): IndicatorSet {
+/** A saved set, and the ids the host offered when it was saved (null: saved before they were kept). */
+export interface SavedSet {
+  indicators: IndicatorSet | null;
+  offered: string[] | null;
+}
+
+/** The set a chart opens with: the remembered one without vanished ids, plus any shown-at-start
+ * indicator first offered since it was saved; with nothing remembered, the host's `shownAtStart`. */
+export function startingSet(indicators: Indicator[], saved: SavedSet | null): IndicatorSet {
   const known = new Set(indicators.map((indicator) => indicator.id));
-  if (remembered) return remembered.filter((choice) => known.has(choice.id));
-  return indicators
-    .filter((indicator) => indicator.shownAtStart)
-    .map((indicator) => ({ id: indicator.id, hidden: false }));
+  if (!saved?.indicators) return withNewcomers([], indicators, null);
+  return withNewcomers(
+    saved.indicators.filter((choice) => known.has(choice.id)),
+    indicators,
+    saved.offered,
+  );
+}
+
+/** The set with every shown-at-start indicator the reader has never been offered added at the end
+ * (indicators.md, rule 1). A set saved before offers were kept counts only its own ids as offered,
+ * so such an indicator the reader had removed comes back once. */
+export function withNewcomers(
+  set: IndicatorSet,
+  indicators: Indicator[],
+  offered: string[] | null,
+): IndicatorSet {
+  const seen = new Set([...(offered ?? []), ...set.map((choice) => choice.id)]);
+  const newcomers = indicators.filter(
+    (indicator) => indicator.shownAtStart && !seen.has(indicator.id),
+  );
+  return [...set, ...newcomers.map((indicator) => ({ id: indicator.id, hidden: false }))];
+}
+
+/** The ids offered so far: those before, and the host's now (a catalogue's differ by security). */
+export function offeredSoFar(before: string[] | null, indicators: Indicator[]): string[] {
+  return [...new Set([...(before ?? []), ...indicators.map((indicator) => indicator.id)])];
 }
 
 /** The set with the indicator added at the end, or removed if it was there. */
