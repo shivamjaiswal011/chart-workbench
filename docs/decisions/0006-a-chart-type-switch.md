@@ -15,19 +15,24 @@ The host already has volume on every bar (`Bar.volume`, [host contract](../algor
 3. **Host-built volume bars as another timeframe.** A host builds bars that each hold a fixed amount of volume (wyckoff-screener's Volume views) and offers them as a timeframe. No library change, but it needs intraday data (9 stocks in wyckoff-screener) and drops the calendar.
 
 ## Decision
-Proposed: option 1. A "Candles | Volume width" switch in the top bar after the timeframes, on every chart that has volume; it is remembered with the timeframe and follows a linked grid's timeframe link. Option 3 stays the host's own business, as it is today.
+Option 1. A "Candles | Volume width" switch in the top bar after the timeframes; it is remembered with the chart's view. Option 3 stays the host's own business, as it is today.
+
+**Amendment 1 (2026-12-11, with the owner's answer to the width question).** The owner chose a bar's width against its own 50-session average, not against the widest bar in view. That is a computation, and the library computes nothing of its own (P1), so the host sends it: `Bar.volumeWidth`, the share of its slot the bar's box fills (above 0, at most 1). The switch shows only on a timeframe whose bars carry it, and every bar it draws must carry one. In Volume width the candlestick series stays, drawn clear, so drawings, markers, the crosshair and the price scale work unchanged; a custom series draws each box on top, at least one device pixel wide. The switch is each chart's own: a linked grid's other chart doesn't follow it (Open items).
 
 ## Why
 It reads the effort-against-result question at a glance on daily bars of every stock and every host, where option 3 needs intraday data. Option 2 would rebuild what the engine gives us (ADR-0001) for the same reading; the equal-slot loss is the price of keeping drawings and linking working.
 
 ## Consequences
 - A new custom series in `src/engine`, drawn on the price pane in place of the candlestick series; the volume pane stays, so its numbers are still read there.
-- Widths are scaled to the bars in view, so zooming out changes how wide a bar looks; the legend gives its volume against the widest in view.
+- A bar keeps its width as the reader zooms: the share is the host's, of whatever slot the bar has.
 - A mock-up, in the app's look and with real bars, comes before any build; the owner accepts it.
 
 ## Assumptions
 - A custom series draws a few thousand bars smoothly at phone widths. Breaks if wrong: the switch lags on long histories. Unverified; test by a spike drawing 5 years of daily bars at 390 px wide.
-- Width against the widest bar in view reads better than width against a fixed average. Breaks if wrong: one climax bar makes every other bar a sliver. Unverified; the mock-up shows both on the same chart.
+- Width against a fixed average reads better than against the widest bar in view. The owner chose it on the mock-up (wyckoff-screener docs/ui/app-history-ownership-volume.html, question 4).
+
+## Open items
+- Should a linked grid's other chart follow the switch, as it follows the timeframe? Built per chart first; the owner decides once he has used it.
 
 ## Revisit when
 The engine gains uneven bar spacing, or a reader needs bars spaced by volume and not only shaped by it.

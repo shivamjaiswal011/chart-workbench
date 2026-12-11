@@ -15,7 +15,12 @@ export interface Bar {
   close: number;
   volume: number;
   volumeParts?: VolumePart[];
+  /** The share of its slot the bar's box fills in Volume width: above 0, at most 1 (ADR-0006). */
+  volumeWidth?: number;
 }
+
+/** How the price pane draws its bars: candles, or boxes as wide as each bar's `volumeWidth`. */
+export type BarShape = 'candles' | 'volumeWidth';
 
 /** One set of bars under a label; the library never builds one from another (P1). */
 export interface Timeframe {

@@ -18,6 +18,7 @@ const cell = (security: string, timeframe: string | null = 'D'): CellView => ({
   timeframe,
   indicators: null,
   offered: null,
+  shape: null,
 });
 const one: Arrangement = { grid: 'one', cells: [cell('RELIANCE')], active: 0 };
 const securitiesOf = (arrangement: Arrangement) => arrangement.cells.map((each) => each.security);
@@ -186,6 +187,18 @@ describe("a host's opening arrangement (rule 23)", () => {
       cells: [cell('Banks', 'W'), cell('NIFTY 50', 'M')],
       active: 0,
     });
+  });
+
+  it('keeps each cell’s bar shape for its place', () => {
+    const remembered: Arrangement = {
+      grid: 'stacked',
+      cells: [{ ...cell('IT'), shape: 'volumeWidth' }, cell('NIFTY 50')],
+      active: 0,
+    };
+    expect(opened(opens, remembered).cells.map((each) => each.shape)).toEqual([
+      'volumeWidth',
+      null,
+    ]);
   });
 
   it('opens each cell on its first timeframe when nothing is remembered for its place', () => {

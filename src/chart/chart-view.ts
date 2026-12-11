@@ -1,6 +1,7 @@
 import type { Time } from '../drawing/model';
 import type { ChartContent, ChartEngine, EngineTheme, Hover } from '../engine/chart-engine';
-import type { Bar, Plot, Timeframe, TimeLabels } from '../host-contract';
+import type { Bar, BarShape, Plot, Timeframe, TimeLabels } from '../host-contract';
+import { shownShape } from './bar-shape';
 import { numberToken, textToken, withOpacity, type ColourOf } from '../theme';
 import type { IndicatorEntry } from './indicator-set';
 import { greyedRow, indicatorRow, priceHeadline, volumeRow, type LegendRow } from './legend-model';
@@ -16,6 +17,8 @@ export interface ChartState {
   timeframe: Timeframe;
   entries: IndicatorEntry[];
   timeLabels: TimeLabels;
+  /** The reader's choice; drawn only where the timeframe can be (bar-shape.ts). */
+  shape: BarShape;
 }
 
 /** The resolved theme the engine paints with (P5). */
@@ -85,6 +88,7 @@ export function chartContent(
   return {
     bars: state.timeframe.bars,
     opensOn: state.timeframe.opensOn,
+    barShape: shownShape(state.shape, state.timeframe),
     priceHeight: numberToken(root, 'price-pane-height'),
     volumeHeight: hasVolume(state.timeframe.bars) ? numberToken(root, 'volume-pane-height') : 0,
     pricePlots: shown.flatMap((entry) => resolved(onThePrice(entry))),

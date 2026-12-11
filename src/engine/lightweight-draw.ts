@@ -17,10 +17,12 @@ import {
   type EngineTheme,
 } from './chart-engine';
 import { engineMarkers } from './markers';
+import { VolumeWidthView } from './volume-width-series';
 import { openingRange } from './view-edges';
 import { paneHeights, showsVolume, totalHeight } from './pane-layout';
 import {
   candleOptions,
+  CLEAR_CANDLES,
   chartOptions,
   guideOptions,
   histogramOptions,
@@ -28,6 +30,7 @@ import {
   lineOptions,
   SPAN_MARGINS,
   SPAN_VALUE,
+  valueScale,
   spanOptions,
   STRIP_MARGINS,
   stripOptions,
@@ -83,6 +86,27 @@ function addCandles(drawn: Omit<Drawn, 'candles'>): Series {
   const candles = drawn.chart.addSeries(CandlestickSeries, candleOptions(drawn.theme), PRICE_PANE);
   candles.setData(drawn.bars.map((bar) => ({ ...bar, time: engineTime(bar.time) })));
   return candles;
+}
+
+/** The bars as volume-width boxes over the candles, which are drawn clear (ADR-0006). */
+function addVolumeWidths(drawn: Drawn): void {
+  const { chart, bars, theme, candles } = drawn;
+  candles.applyOptions(CLEAR_CANDLES);
+  const boxes = chart.addCustomSeries(new VolumeWidthView(), valueScale(), PRICE_PANE);
+  const colourOf = (bar: Bar) => (isUpBar(bar) ? theme.up : theme.down);
+  boxes.setData(
+    bars.map((bar) => ({
+      time: engineTime(bar.time),
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      share: bar.volumeWidth ?? 1,
+      fill: colourOf(bar),
+      // The engine reads `color` for the last-price label, as the candles' own label is.
+      color: colourOf(bar),
+    })),
+  );
 }
 
 function addVolume(drawn: Drawn): void {
@@ -206,6 +230,7 @@ export function draw(setup: EngineSetup, content: ChartContent): Drawn {
     markerSeries: new Map<number, Series>(),
   };
   const drawn: Drawn = { ...started, candles: addCandles(started) };
+  if (content.barShape === 'volumeWidth') addVolumeWidths(drawn);
   if (showsVolume(content)) addVolume(drawn);
   addPlots(drawn, PRICE_PANE, content.pricePlots);
   // With no volume pane the indicators' panes start where it would have been.

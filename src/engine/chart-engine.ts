@@ -1,5 +1,5 @@
 import type { Time } from '../drawing/model';
-import type { Bar, Plot } from '../host-contract';
+import type { Bar, BarShape, Plot } from '../host-contract';
 import type { BarRange } from './view-edges';
 
 /** The colours and sizes the engine paints with, already resolved from the tokens. */
@@ -34,6 +34,8 @@ export interface ChartContent {
   panes: PaneContent[];
   /** How many of the latest bars the view opens on; all when left out. */
   opensOn?: number;
+  /** Candles, or boxes as wide as each bar's `volumeWidth` (every bar carries one). */
+  barShape: BarShape;
 }
 
 /** The bar under the cursor, and the price at the cursor when it is on the price pane. */

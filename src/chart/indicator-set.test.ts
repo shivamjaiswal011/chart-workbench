@@ -195,6 +195,7 @@ describe("a chart's remembered view", () => {
     expect(viewMemory(storage, 'nifty50').read()).toEqual({
       security: null,
       offered: null,
+      shape: null,
       ...view,
     });
     expect(viewMemory(storage, 'reliance').read()).toEqual({
@@ -202,6 +203,7 @@ describe("a chart's remembered view", () => {
       timeframe: null,
       indicators: null,
       offered: null,
+      shape: null,
     });
   });
 
@@ -212,7 +214,16 @@ describe("a chart's remembered view", () => {
       timeframe: 'M',
       indicators: null,
       offered: null,
+      shape: null,
     });
+  });
+
+  it('keeps the bar shape and reads an unknown one as none', () => {
+    const memory = viewMemory(memoryStorage(), 'nifty50');
+    memory.write({ shape: 'volumeWidth' });
+    expect(memory.read().shape).toBe('volumeWidth');
+    const odd = JSON.stringify({ version: 1, shape: 'heikinAshi' });
+    expect(viewMemory(memoryStorage(new Map([[KEY, odd]])), 'nifty50').read().shape).toBeNull();
   });
 
   it('changes only the fields it is given', () => {
@@ -224,6 +235,7 @@ describe("a chart's remembered view", () => {
       timeframe: 'W',
       indicators: [],
       offered: null,
+      shape: null,
     });
   });
 
@@ -231,7 +243,13 @@ describe("a chart's remembered view", () => {
     const cases = ['{not json', 'null', JSON.stringify({ version: 2, timeframe: 'W' })];
     for (const stored of cases) {
       const read = viewMemory(memoryStorage(new Map([[KEY, stored]])), 'nifty50').read();
-      expect(read).toEqual({ security: null, timeframe: null, indicators: null, offered: null });
+      expect(read).toEqual({
+        security: null,
+        timeframe: null,
+        indicators: null,
+        offered: null,
+        shape: null,
+      });
     }
     const oddSet = JSON.stringify({ version: 1, timeframe: 'W', indicators: [{ id: 7 }] });
     expect(

@@ -8,6 +8,7 @@ const content = (volumeHeight: number): ChartContent => ({
   volumeHeight,
   pricePlots: [],
   panes: [{ height: 100, plots: [] }],
+  barShape: 'candles',
 });
 
 describe('the panes of a chart', () => {

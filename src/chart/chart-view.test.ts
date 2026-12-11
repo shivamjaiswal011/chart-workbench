@@ -7,6 +7,7 @@ const state = (bars: Bar[]): ChartState => ({
   timeframe: { id: '5m', label: '5 minutes', bars },
   entries: [],
   timeLabels: 'clock',
+  shape: 'candles',
 });
 
 describe('the legends of a chart', () => {

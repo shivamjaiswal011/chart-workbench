@@ -11,6 +11,13 @@ const inputOf = (change: object) =>
   ({ timeframes: [daily([bar('2026-11-02')])], indicators: [], ...change }) as ChartInput;
 
 describe('a hostile chart input is refused by name, never by a crash', () => {
+  it('names a bar whose volume width is not a share above 0 and at most 1', () => {
+    for (const volumeWidth of [0, -0.2, 1.5, Number.NaN, 'wide']) {
+      const input = inputOf({ timeframes: [daily([{ ...bar('2026-11-02'), volumeWidth }])] });
+      expect(() => assertChartInput(input)).toThrow('volumeWidth');
+    }
+  });
+
   it('names a timeframe that opens on no bars or part of one', () => {
     for (const opensOn of [0, -5, 2.5, 'all']) {
       const input = inputOf({ timeframes: [{ ...daily([bar('2026-11-02')]), opensOn }] });

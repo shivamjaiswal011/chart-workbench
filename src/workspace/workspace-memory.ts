@@ -1,4 +1,6 @@
-import type { Links } from '../host-contract';
+import type { BarShape, Links } from '../host-contract';
+
+const SHAPES: readonly BarShape[] = ['candles', 'volumeWidth'];
 import type { KeyValueStorage } from '../page-storage';
 import {
   CELL_COUNT,
@@ -32,13 +34,16 @@ export interface WorkspaceMemory {
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
 
+/** A field a cell saved before it existed leaves out; null or a right value are kept. */
+const absentNullOr = (value: unknown, isRight: (value: unknown) => boolean) =>
+  value === undefined || value === null || isRight(value);
+
 function isCell(value: unknown): value is CellView {
   if (!isFields(value) || typeof value.security !== 'string') return false;
   const timeframeIsRight = value.timeframe === null || typeof value.timeframe === 'string';
-  const offeredIsRight =
-    value.offered === undefined || value.offered === null || Array.isArray(value.offered);
   return (
-    offeredIsRight &&
+    absentNullOr(value.offered, Array.isArray) &&
+    absentNullOr(value.shape, (shape) => SHAPES.includes(shape as BarShape)) &&
     timeframeIsRight &&
     (value.indicators === null || Array.isArray(value.indicators))
   );

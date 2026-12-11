@@ -8,7 +8,7 @@ import type { ChartContent, ChartEngine } from './engine/chart-engine';
 import { createLightweightEngine } from './engine/lightweight-engine';
 import { totalHeight } from './engine/pane-layout';
 import type { BarRange } from './engine/view-edges';
-import type { ChartInput, FixedHost, Timeframe } from './host-contract';
+import type { BarShape, ChartInput, FixedHost, Timeframe } from './host-contract';
 import { colourResolver, type ColourOf } from './theme';
 import { element } from './ui/controls';
 
@@ -43,6 +43,7 @@ export interface StageSetup {
 export interface StageView {
   timeframe: Timeframe;
   set: IndicatorSet;
+  shape: BarShape;
 }
 
 /** One chart with its legends and drawing tools; it can be shown on any timeframe with any indicators. */
@@ -138,7 +139,11 @@ function showView(parts: StageParts, view: StageView, keep: 'fit' | 'keep'): voi
   const { host, input } = parts.setup;
   const { timeframe } = view;
   const entries = entriesFor(view.set, { indicators: input.indicators, timeframe });
-  draw(parts, { timeframe, entries, timeLabels: host.timeLabels ?? 'dates' }, keep);
+  draw(
+    parts,
+    { timeframe, entries, timeLabels: host.timeLabels ?? 'dates', shape: view.shape },
+    keep,
+  );
   const times = timeframe.bars.map((bar) => bar.time);
   const axis = { times, anchorBy: host.anchorBy ?? 'time', timeframe: timeframe.id };
   parts.drawings.showTimeline(axis, timeframe.bars);

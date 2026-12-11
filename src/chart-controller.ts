@@ -4,9 +4,11 @@ import { createStage, type ControlHosts, type Stage } from './chart-stage';
 import type { DrawingStore } from './drawing/drawing-store';
 import type { Time } from './drawing/model';
 import { edgesOfRange, rangeOnBars, type LinkedView } from './engine/view-edges';
-import type { FixedHost, Timeframe } from './host-contract';
+import { carriesWidths } from './chart/bar-shape';
+import type { BarShape, FixedHost, Timeframe } from './host-contract';
 import { element } from './ui/controls';
 import { createIndicatorsMenu, type IndicatorsMenu } from './ui/indicators-menu';
+import { createShapeSwitch, type ShapeSwitch } from './ui/shape-switch';
 import { createTimeframeBar, type TimeframeBar } from './ui/timeframe-bar';
 
 /** What a chart in a grid tells the grid, so linked charts can follow it (ADR-0003). */
@@ -49,7 +51,9 @@ export interface ControllerSetup {
 export class ChartController {
   private timeframe: Timeframe;
   private set: IndicatorSet;
+  private shape: BarShape;
   private readonly timeframes: TimeframeBar;
+  private readonly shapes: ShapeSwitch;
   private readonly menu: IndicatorsMenu;
   private readonly stage: Stage;
 
@@ -57,7 +61,9 @@ export class ChartController {
     const { host } = setup;
     this.timeframe = setup.opensOn;
     this.set = setup.set;
+    this.shape = setup.memory.read().shape ?? 'candles';
     this.timeframes = createTimeframeBar(host.chart.timeframes, this.pickTimeframe);
+    this.shapes = createShapeSwitch(this.pickShape);
     this.menu = createIndicatorsMenu(host.chart.indicators, this.toggleIndicator);
     this.stage = this.createStage();
     this.apply('fit');
@@ -111,7 +117,7 @@ export class ChartController {
     const { root, host, store, hosts, onHover, onOwnHeight } = this.setup;
     const leading = element('div', 'cw-leading');
     const lead = this.setup.lead ? [this.setup.lead] : [];
-    leading.append(...lead, this.timeframes.element, this.menu.element);
+    leading.append(...lead, this.timeframes.element, this.shapes.element, this.menu.element);
     const legendActions = { toggleHidden: this.flipHidden, remove: this.toggleIndicator };
     const input = host.chart;
     const told = { onHover, onOwnHeight, onViewMove: this.setup.links?.onViewMove };
@@ -123,6 +129,12 @@ export class ChartController {
     this.apply('fit');
     this.setup.links?.onTimeframePicked(timeframe.id);
     this.setup.links?.onFitted();
+  };
+
+  /** Redraws the bars in the shape, keeping the view (ADR-0006). */
+  private pickShape = (shape: BarShape): void => {
+    this.shape = shape;
+    this.apply('keep');
   };
 
   /** Adds the indicator, or removes it if it is on the chart: the menu's tick and a row's remove. */
@@ -138,14 +150,15 @@ export class ChartController {
 
   /** `fit` for new bars; `keep` leaves the bars on screen where they were (indicators.md, rule 9). */
   private apply(view: 'fit' | 'keep'): void {
-    const { timeframe, set } = this;
-    this.stage.show({ timeframe, set }, view);
+    const { timeframe, set, shape } = this;
+    this.stage.show({ timeframe, set, shape }, view);
     this.timeframes.showChosen(timeframe.id);
+    this.shapes.show(shape, carriesWidths(timeframe));
     this.menu.show({ set, timeframe });
     const offered = offeredSoFar(
       this.setup.memory.read().offered,
       this.setup.host.chart.indicators,
     );
-    this.setup.memory.write({ timeframe: timeframe.id, indicators: set, offered });
+    this.setup.memory.write({ timeframe: timeframe.id, indicators: set, offered, shape });
   }
 }

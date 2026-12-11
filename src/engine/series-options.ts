@@ -76,6 +76,18 @@ export function candleOptions(theme: EngineTheme) {
   };
 }
 
+/** The candles drawn clear: kept for the scale, the crosshair, markers and drawings while the
+ * Volume width series draws the bars (ADR-0006). */
+export const CLEAR_CANDLES = {
+  upColor: 'transparent',
+  downColor: 'transparent',
+  borderUpColor: 'transparent',
+  borderDownColor: 'transparent',
+  wickUpColor: 'transparent',
+  wickDownColor: 'transparent',
+  lastValueVisible: false,
+};
+
 /** A scale that prints values the way the legend does. */
 export function valueScale(format: ValueFormat = 'number') {
   const formatter = (value: number) => formatValue(value, format);

@@ -1,4 +1,5 @@
 import type { KeyValueStorage } from '../page-storage';
+import type { BarShape } from '../host-contract';
 import type { IndicatorSet } from './indicator-set';
 
 const STORAGE_PREFIX = 'chart-workbench:view:';
@@ -12,6 +13,8 @@ export interface RememberedView {
   indicators: IndicatorSet | null;
   /** The indicator ids offered when the set was saved, so a later one can open as its host asks. */
   offered: string[] | null;
+  /** Candles or Volume width (ADR-0006); null opens on candles. */
+  shape: BarShape | null;
 }
 
 const NOTHING: RememberedView = {
@@ -19,7 +22,12 @@ const NOTHING: RememberedView = {
   timeframe: null,
   indicators: null,
   offered: null,
+  shape: null,
 };
+
+const SHAPES: readonly BarShape[] = ['candles', 'volumeWidth'];
+const shapeOrNull = (value: unknown) =>
+  SHAPES.includes(value as BarShape) ? (value as BarShape) : null;
 
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((each) => typeof each === 'string');
@@ -52,6 +60,7 @@ function storedView(stored: string | null): RememberedView {
       timeframe: textOrNull(parsed.timeframe),
       indicators,
       offered: isTextList(parsed.offered) ? parsed.offered : null,
+      shape: shapeOrNull(parsed.shape),
     };
   } catch {
     // Unreadable is the same as nothing remembered: the chart opens as the host set it.

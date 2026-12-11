@@ -1,5 +1,5 @@
 import type { IndicatorSet } from '../chart/indicator-set';
-import type { Grid, OpeningArrangement } from '../host-contract';
+import type { BarShape, Grid, OpeningArrangement } from '../host-contract';
 
 export type { Grid } from '../host-contract';
 
@@ -15,6 +15,8 @@ export interface CellView {
   indicators: IndicatorSet | null;
   /** The indicator ids offered when the set was saved; absent in a cell saved before they were kept. */
   offered?: string[] | null;
+  /** Candles or Volume width; absent in a cell saved before the switch. */
+  shape?: BarShape | null;
 }
 
 /** The charts on screen: the grid, each cell's view, and which cell the controls act on. */
@@ -48,17 +50,17 @@ export function onGrid(arrangement: Arrangement, grid: Grid): Arrangement {
 
 /**
  * The host's opening arrangement (rule 23): its grid and securities, each cell keeping the
- * timeframe and indicators remembered for its place.
+ * timeframe, indicators and bar shape remembered for its place.
  */
 export function opened(opens: OpeningArrangement, remembered: Arrangement | null): Arrangement {
   const cells = opens.securities.map((security, index) => {
     const kept = remembered?.cells[index];
-    const offered = kept?.offered ?? null;
     return {
       security,
       timeframe: kept?.timeframe ?? null,
       indicators: kept?.indicators ?? null,
-      offered,
+      offered: kept?.offered ?? null,
+      shape: kept?.shape ?? null,
     };
   });
   return { grid: opens.grid, cells, active: 0 };

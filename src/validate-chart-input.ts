@@ -15,6 +15,13 @@ function assertBar(bar: Bar, where: string): void {
     if (!Number.isFinite(bar[field]))
       throw new ChartInputError(`${where}.${field} must be a number`);
   }
+  assertVolumeWidth(bar, where);
+}
+
+function assertVolumeWidth(bar: Bar, where: string): void {
+  const width = bar.volumeWidth;
+  if (width !== undefined && !(Number.isFinite(width) && width > 0 && width <= 1))
+    throw new ChartInputError(`${where}.volumeWidth must be a share above 0 and at most 1`);
 }
 
 function assertOpensOn(timeframe: Timeframe, where: string): void {
