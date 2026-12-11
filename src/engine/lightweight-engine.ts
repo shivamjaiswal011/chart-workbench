@@ -1,9 +1,16 @@
-import type { IChartApi, MouseEventParams } from 'lightweight-charts';
+import type { MouseEventParams } from 'lightweight-charts';
 import { lastIndexAtOrBefore } from '../drawing/anchor-position';
 import type { Time } from '../drawing/model';
 import type { Bar } from '../host-contract';
 import { PRICE_PANE, type ChartContent, type ChartEngine, type Hover } from './chart-engine';
-import { draw, engineTime, resize, type Drawn, type EngineSetup } from './lightweight-draw';
+import {
+  draw,
+  engineTime,
+  fitOpening,
+  resize,
+  type Drawn,
+  type EngineSetup,
+} from './lightweight-draw';
 import { paneTops } from './pane-layout';
 import { createOverlay, createPricePane, type Overlay } from './price-pane';
 import { scalePriceOnWheel } from './price-wheel';
@@ -18,18 +25,16 @@ function hoverOf(drawn: Drawn, param: MouseEventParams): Hover | null {
 }
 
 /** Keeps the chart as wide as its container; its height is the panes' sum. */
-function followWidth(
-  setup: EngineSetup,
-  currentChart: () => IChartApi | undefined,
-): ResizeObserver {
+function followWidth(setup: EngineSetup, current: () => Showing | undefined): ResizeObserver {
   let width = setup.container.clientWidth;
   const observer = new ResizeObserver(() => {
     const shownWidth = width;
     width = setup.container.clientWidth;
-    const chart = currentChart();
-    chart?.applyOptions({ width });
+    const showing = current();
+    showing?.drawn.chart.applyOptions({ width });
     // A chart drawn while hidden was fitted to no width: its bars are crushed to one edge.
-    if (isFirstShown(shownWidth, width)) chart?.timeScale().fitContent();
+    if (showing && isFirstShown(shownWidth, width))
+      fitOpening(showing.drawn.chart, showing.content);
   });
   observer.observe(setup.container);
   return observer;
@@ -75,7 +80,7 @@ class LightweightEngine implements ChartEngine {
   readonly pricePane = createPricePane(() => this.showing?.drawn, this.overlay);
 
   constructor(private readonly setup: EngineSetup) {
-    this.widthObserver = followWidth(setup, () => this.showing?.drawn.chart);
+    this.widthObserver = followWidth(setup, () => this.showing);
     this.stopPriceWheel = scalePriceOnWheel(
       setup.container,
       () => this.showing?.drawn,

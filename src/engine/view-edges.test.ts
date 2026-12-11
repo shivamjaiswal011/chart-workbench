@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { edgesOfRange, isFirstShown, rangeOnBars, type BarRange, type LinkedView } from './view-edges';
+import {
+  edgesOfRange,
+  isFirstShown,
+  openingRange,
+  rangeOnBars,
+  type BarRange,
+  type LinkedView,
+} from './view-edges';
 
 const mondayToFriday = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'];
 const fromWednesday = ['2026-11-04', '2026-11-05', '2026-11-06'];
@@ -68,5 +75,16 @@ describe('isFirstShown', () => {
   it('is not a shown container resized or a hidden one staying hidden', () => {
     expect(isFirstShown(390, 768)).toBe(false);
     expect(isFirstShown(0, 0)).toBe(false);
+  });
+});
+
+describe('the view a chart opens on', () => {
+  it('is the latest bars the host asks for, with the room after the last', () => {
+    expect(openingRange(2500, 250, 5)).toEqual({ from: 2250, to: 2504 });
+  });
+
+  it('fits every bar when the host asks for none or for more than there are', () => {
+    expect(openingRange(2500, undefined, 5)).toBeNull();
+    expect(openingRange(120, 250, 5)).toBeNull();
   });
 });

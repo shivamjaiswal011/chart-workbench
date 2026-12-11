@@ -25,6 +25,8 @@ export interface Timeframe {
   /** What its button shows where room is short: "D". The label when left out. */
   shortLabel?: string;
   bars: Bar[];
+  /** How many of its latest bars the chart opens on (a year of daily bars); all when left out (ADR-0007). */
+  opensOn?: number;
 }
 
 /** A value at a bar's time; without a value it is a gap. */

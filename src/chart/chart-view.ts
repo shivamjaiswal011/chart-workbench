@@ -84,6 +84,7 @@ export function chartContent(
   const height = numberToken(root, 'pane-height');
   return {
     bars: state.timeframe.bars,
+    opensOn: state.timeframe.opensOn,
     priceHeight: numberToken(root, 'price-pane-height'),
     volumeHeight: hasVolume(state.timeframe.bars) ? numberToken(root, 'volume-pane-height') : 0,
     pricePlots: shown.flatMap((entry) => resolved(onThePrice(entry))),

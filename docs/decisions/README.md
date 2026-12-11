@@ -27,3 +27,4 @@ Date: YYYY-MM-DD
 | [0004](0004-a-host-with-intraday-bars-and-its-own-height.md) | Intraday bars as epoch seconds with clock labels, a host that gives the height, two stacked charts on a phone | accepted 2026-12-08 |
 | [0005](0005-labelled-levels-and-a-shaded-span.md) | A label on a guide, shown on the price scale, and a shaded span plot | accepted 2026-12-09 |
 | [0006](0006-a-chart-type-switch.md) | A chart-type switch: candles or volume-width boxes | accepted 2026-12-11 |
+| [0007](0007-a-timeframe-opens-on-its-latest-bars.md) | A timeframe opens on its latest `opensOn` bars | accepted 2026-12-11 |

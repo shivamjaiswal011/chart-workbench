@@ -17,8 +17,15 @@ function assertBar(bar: Bar, where: string): void {
   }
 }
 
+function assertOpensOn(timeframe: Timeframe, where: string): void {
+  const { opensOn } = timeframe;
+  if (opensOn !== undefined && !(Number.isInteger(opensOn) && opensOn > 0))
+    throw new ChartInputError(`${where}.opensOn must be a whole number of bars above 0`);
+}
+
 function assertBarsInOrder(timeframe: Timeframe, where: string): void {
   if (!Array.isArray(timeframe?.bars)) throw new ChartInputError(`${where}.bars must be a list`);
+  assertOpensOn(timeframe, where);
   timeframe.bars.forEach((bar, index) => {
     assertBar(bar, `${where}.bars[${index}]`);
     const previous = timeframe.bars[index - 1];

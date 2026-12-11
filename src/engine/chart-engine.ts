@@ -32,6 +32,8 @@ export interface ChartContent {
   volumeHeight: number;
   pricePlots: Plot[];
   panes: PaneContent[];
+  /** How many of the latest bars the view opens on; all when left out. */
+  opensOn?: number;
 }
 
 /** The bar under the cursor, and the price at the cursor when it is on the price pane. */

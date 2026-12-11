@@ -20,6 +20,17 @@ export interface BarRange {
   to: number;
 }
 
+/** The view a chart opens on: its latest `opensOn` bars and the room the engine leaves after the
+ * last; null when every bar fits (no `opensOn`, or no more bars than it). */
+export function openingRange(
+  barCount: number,
+  opensOn: number | undefined,
+  roomAfter: number,
+): BarRange | null {
+  if (opensOn === undefined || barCount <= opensOn) return null;
+  return { from: barCount - opensOn, to: barCount - 1 + roomAfter };
+}
+
 /** A linked chart's view: its edges, and the timeframe and bars they were counted on. */
 export interface LinkedView {
   timeframe: string;

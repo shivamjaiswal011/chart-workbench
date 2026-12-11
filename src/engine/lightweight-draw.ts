@@ -17,6 +17,7 @@ import {
   type EngineTheme,
 } from './chart-engine';
 import { engineMarkers } from './markers';
+import { openingRange } from './view-edges';
 import { paneHeights, showsVolume, totalHeight } from './pane-layout';
 import {
   candleOptions,
@@ -211,6 +212,14 @@ export function draw(setup: EngineSetup, content: ChartContent): Drawn {
   const firstPane = showsVolume(content) ? FIRST_INDICATOR_PANE : VOLUME_PANE;
   content.panes.forEach((pane, index) => addPlots(drawn, firstPane + index, pane.plots));
   sharePanes(chart, content);
-  chart.timeScale().fitContent();
+  fitOpening(chart, content);
   return drawn;
+}
+
+/** The latest `opensOn` bars when the host asks for them, else every bar (ADR-0007). */
+export function fitOpening(chart: IChartApi, content: ChartContent): void {
+  const timeScale = chart.timeScale();
+  const range = openingRange(content.bars.length, content.opensOn, timeScale.options().rightOffset);
+  if (range) timeScale.setVisibleLogicalRange(range);
+  else timeScale.fitContent();
 }

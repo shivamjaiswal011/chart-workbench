@@ -11,6 +11,13 @@ const inputOf = (change: object) =>
   ({ timeframes: [daily([bar('2026-11-02')])], indicators: [], ...change }) as ChartInput;
 
 describe('a hostile chart input is refused by name, never by a crash', () => {
+  it('names a timeframe that opens on no bars or part of one', () => {
+    for (const opensOn of [0, -5, 2.5, 'all']) {
+      const input = inputOf({ timeframes: [{ ...daily([bar('2026-11-02')]), opensOn }] });
+      expect(() => assertChartInput(input)).toThrow('opensOn');
+    }
+  });
+
   it('names a histogram whose base is not a number', () => {
     const points = [{ time: '2026-11-02', value: 1 }];
     const plots = { D: [{ kind: 'histogram', name: '', points, base: 'one' }] };
