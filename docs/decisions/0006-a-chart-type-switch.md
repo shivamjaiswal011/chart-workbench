@@ -32,7 +32,7 @@ It reads the effort-against-result question at a glance on daily bars of every s
 - Width against a fixed average reads better than against the widest bar in view. The owner chose it on the mock-up (wyckoff-screener docs/ui/app-history-ownership-volume.html, question 4).
 
 ## Open items
-- Should a linked grid's other chart follow the switch, as it follows the timeframe? Built per chart first; the owner decides once he has used it.
+- Should a linked grid's other chart follow the switch, as it follows the timeframe? Built per chart first; held (owner, 2026-12-11): he decides once he has used it.
 
 ## Revisit when
 The engine gains uneven bar spacing, or a reader needs bars spaced by volume and not only shaped by it.
